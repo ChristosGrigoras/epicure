@@ -1,8 +1,10 @@
 ---
 id: ADR-0013
-status: proposed
+status: accepted
 title: "License epicure under Apache-2.0"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0013 License epicure under Apache-2.0
