@@ -1,8 +1,10 @@
 ---
 id: ADR-0003
-status: proposed
+status: accepted
 title: "A bug lane for small fixes with a reproducing test"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0003 A bug lane for small fixes with a reproducing test
