@@ -1,7 +1,7 @@
 ---
 id: B-0001
 type: bug
-status: open
+status: done
 title: "The range check can miss an unsigned approval"
 lane: bug
 ---
@@ -23,8 +23,8 @@ Every approval and every change to the lists is refused unless a listed key sign
 
 ## Done when
 
-- [ ] The check refuses an unsigned approval, and an unsigned change to the lists, made in a merge commit.
-- [ ] It refuses an unsigned approval in a commit without a parent, and one on a branch older than the lists.
-- [ ] It refuses an approval signed with a key that was removed from the lists after the branch began.
-- [ ] Ordinary merges still pass, and so does an approver's signed merge.
-- [ ] The same holds for the work repo of a split project.
+- [x] The check refuses an unsigned approval, and an unsigned change to the lists, made in a merge commit.
+- [x] It refuses an unsigned approval in a commit without a parent, and one on a branch older than the lists.
+- [x] It refuses an approval signed with a key that was removed from the lists after the branch began.
+- [x] Ordinary merges still pass, and so does an approver's signed merge.
+- [x] The same holds for the work repo of a split project.
