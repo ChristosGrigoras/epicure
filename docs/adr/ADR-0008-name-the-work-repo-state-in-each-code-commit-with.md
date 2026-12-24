@@ -1,8 +1,10 @@
 ---
 id: ADR-0008
-status: proposed
+status: accepted
 title: "Name the work-repo state in each code commit with an Epicure-Work trailer"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0008 Name the work-repo state in each code commit with an Epicure-Work trailer
