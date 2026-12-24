@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from .approvals import adrs_at, check_approvals
+from .approvals import adrs_at, check_approvals, list_changes
 from .config import Config, is_test
 from .git import git, has_commit, is_ancestor
 from .rules import (check_bug_lane, check_decisions, check_message, check_quick_lane,
@@ -67,21 +67,24 @@ def tested_before(root: Path, tip: str, bug_id: str, tests: list[str]) -> bool:
     return False
 
 
-def work_approval_refusals(work_root: Path, tip: str, checked: set[str]) -> list[str]:
+def work_approval_refusals(work_root: Path, tip: str, checked: dict[str, dict[str, str]]) -> list[str]:
     """ADR-0006 and ADR-0007 over every commit in the work repo's history up to `tip`, so the code repo checks
-    the approvals of the state it reads. `checked` holds the commits already done, shared across tips."""
-    refusals = []
-    for line in git(work_root, "rev-list", "--reverse", "--parents", tip).splitlines():
+    the approvals of the state it reads. That history cannot be rewritten, so a later valid approval of the same
+    item, or a later valid change of the lists, settles an earlier refusal. `checked` keeps each commit's
+    refusals and what it did validly, shared across tips."""
+    others = list_changes(work_root, tip, "HEAD")
+    open_: dict[tuple[str, str], str] = {}
+    for line in git(work_root, "rev-list", "--reverse", "--topo-order", "--parents", tip).splitlines():
         sha, *parents = line.split()
-        if sha in checked or len(parents) > 1:  # a merge commit has no changes of its own here
-            continue
-        checked.add(sha)
-        parent = parents[0] if parents else None
-        changed = git(work_root, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha).splitlines()
-        before = read_work_at(work_root, parent) if parent else Work()
-        found = check_approvals(work_root, sha, parent, changed, before, read_work_at(work_root, sha))
-        refusals += [f"work repo {sha[:7]} {refusal}" for refusal in found]
-    return refusals
+        if sha not in checked:
+            checked[sha] = check_approvals(work_root, sha, parents, others)
+        for about, refusal in checked[sha].items():
+            if refusal:
+                open_[about, sha] = f"work repo {sha[:7]} {refusal}"
+            else:
+                for key in [k for k in open_ if k[0] == about and is_ancestor(work_root, k[1], sha)]:
+                    del open_[key]
+    return list(open_.values())
 
 
 def range_problem(revision_range: str) -> str | None:
@@ -119,7 +122,13 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
         refusals = list(work_at(tip).problems)
     else:
         refusals = list(read_work_at(work_root, "HEAD").problems)
-    for commit in builds:
+    others = [revision_range.split("..")[0], *list_changes(root, revision_range)] if work_root is None else []
+    for commit in commits:
+        if work_root is None:  # merges too: a merge commit can hold changes of its own
+            approvals = check_approvals(root, commit.sha, commit.parents, others)
+            refusals += [f"{commit.sha[:7]} {refusal}" for refusal in approvals.values() if refusal]
+        if commit.is_merge:
+            continue
         if work_root is None:
             before = work_at(commit.parents[0]) if commit.parents else Work()
             work = work_at(commit.sha)
@@ -152,12 +161,9 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
             found = check_quick_lane(item, commit.changed)
         if item and not found and item.type == "bug" and item.fields.get("lane") == "bug":
             bug_lane.setdefault(item.id, []).extend(commit.changed)
-        if work_root is None:
-            found += check_approvals(root, commit.sha, commit.parents[0] if commit.parents else None,
-                                     commit.changed, before, work)
         refusals += [f"{commit.sha[:7]} {refusal}" for refusal in found]
     if work_root is not None:
-        checked: set[str] = set()
+        checked: dict[str, dict[str, str]] = {}
         for commit in builds:
             for sha in trailer_shas(commit.message):
                 if has_commit(work_root, sha):
