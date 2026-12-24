@@ -1,7 +1,7 @@
 ---
 id: P-0001
 type: plan
-status: approved
+status: done
 title: "Publish epicure"
 approved_by: christos-grigoras
 approved_on: 2026-12-24
