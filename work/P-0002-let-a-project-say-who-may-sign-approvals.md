@@ -1,8 +1,10 @@
 ---
 id: P-0002
 type: plan
-status: proposed
+status: approved
 title: "Let a project say who may sign approvals"
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # P-0002 Let a project say who may sign approvals
