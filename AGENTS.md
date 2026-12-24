@@ -80,6 +80,6 @@ lists, no nesting, no inline comments, and quotes around values that contain `:`
 - epicure is at **v0.3.0** (`python3 .epicure/epicure.py --version`), the first public version.
   `python3 .epicure/epicure.py status` lists the open work.
 - Commands: `check`, `new`, `init`, `upgrade`, `approve`, `status`, `doctor` and `close`.
-- P-0001 and ADR-0001 to ADR-0013 are `proposed` in the first commit, until the maintainer signs them.
+- P-0001 is approved and ADR-0001 to ADR-0013 are accepted, each in a commit signed by the maintainer.
 - ADR-0011 numbers versions; ADR-0012 and `docs/1.0.md` say what 1.0 will promise and what must be true before it is
   tagged; ADR-0013 is the licence.
