@@ -1,8 +1,10 @@
 ---
 id: ADR-0007
-status: proposed
+status: accepted
 title: "Delegating approval to an agent key"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0007 Delegating approval to an agent key
