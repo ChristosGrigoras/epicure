@@ -1,8 +1,10 @@
 ---
 id: ADR-0004
-status: proposed
+status: accepted
 title: "Vendor epicure as many small files"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0004 Vendor epicure as many small files
