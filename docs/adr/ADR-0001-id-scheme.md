@@ -1,8 +1,10 @@
 ---
 id: ADR-0001
-status: proposed
+status: accepted
 title: How work items get their IDs
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0001 How work items get their IDs
