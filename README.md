@@ -11,7 +11,7 @@ control, and some things are not."*
 What an AI agent does during a run is not within your control. What enters your repository is. epicure keeps the rules
 for that part simple and enforces them.
 
-**Version:** 0.3.0
+**Version:** 0.4.0
 
 ## What it is
 

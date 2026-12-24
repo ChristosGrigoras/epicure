@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-VERSION = "0.3.0"  # ADR-0011: kept equal to pyproject.toml; `upgrade` reads it from the copy it replaces
+VERSION = "0.4.0"  # ADR-0011: kept equal to pyproject.toml; `upgrade` reads it from the copy it replaces
 
 
 def code_files(folder: Path) -> list[Path]:

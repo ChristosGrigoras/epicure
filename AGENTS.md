@@ -77,7 +77,7 @@ lists, no nesting, no inline comments, and quotes around values that contain `:`
 
 ## Current state
 
-- epicure is at **v0.3.0** (`python3 .epicure/epicure.py --version`), the first public version.
+- epicure is at **v0.4.0** (`python3 .epicure/epicure.py --version`). 0.3.0 was the first public version.
   `python3 .epicure/epicure.py status` lists the open work.
 - Commands: `check`, `new`, `init`, `upgrade`, `approve`, `status`, `doctor` and `close`.
 - P-0001 is approved and ADR-0001 to ADR-0013 are accepted, each in a commit signed by the maintainer.

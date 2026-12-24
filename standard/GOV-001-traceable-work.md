@@ -44,7 +44,8 @@ If a `done` task needs more work, that is a new task or a bug.
 
 ## Exceptions
 
-- **Merge commits** are not checked: they add no change of their own, and each commit they bring in is.
+- **Merge commits** need no work item: each commit they bring in is checked. Approvals and approver lists are checked in
+  merge commits too (GOV-004).
 - **Quick lane and spikes** still need a work item; they are exceptions to GOV-004, not to this rule.
 
 ## How it is checked

@@ -16,6 +16,10 @@ CI then refuses approvals and ADR acceptances not signed by a listed key. This i
 key's protection: an agent in the same shell can use a key that is loaded with no confirmation. Use a
 hardware key that needs a touch, or `ssh-add -c` so each use asks you first.
 
+A check that already passed is not repeated when a key is removed later. So after removing a key, bring open pull requests up
+to date with the main branch, which runs their checks again. GitHub can demand that for every merge: turn on "Require branches
+to be up to date before merging" beside the required status checks.
+
 ## Owners, and delegating to an agent
 
 Put the keys that control the lists in `.epicure/owners`: then only an owner's key may change `.epicure/approvers` or `.epicure/owners`. To let an

@@ -1,7 +1,7 @@
 [project]
 # Not published as a package. "epicure" is taken on PyPI; pick a distribution name before ever publishing.
 name = "epicure"
-version = "0.3.0"
+version = "0.4.0"
 description = "The cure for epic chaos: a governance standard for agent work, and the command that enforces it."
 readme = "README.md"
 license = "Apache-2.0"  # SPDX expression (ADR-0013)
