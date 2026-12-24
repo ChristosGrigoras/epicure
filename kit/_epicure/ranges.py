@@ -1,0 +1,182 @@
+"""Checking a range of commits, as CI does for a pull request."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from .approvals import adrs_at, check_approvals
+from .config import Config, is_test
+from .git import git, has_commit, is_ancestor
+from .rules import (check_bug_lane, check_decisions, check_message, check_quick_lane,
+                    check_spike_to_main, check_workspace, cited_id, commit_subject, lookup)
+from .split import TRAILER, trailer_shas
+from .work import Work, read_work_at
+
+
+def root_entries_at(root: Path, rev: str) -> list[str]:
+    """The entries git tracks at the root at `rev`, folders with a trailing '/'."""
+    entries = []
+    for line in git(root, "ls-tree", rev).splitlines():
+        info, name = line.split("\t", 1)
+        entries.append(f"{name}/" if info.split()[1] == "tree" else name)
+    return entries
+
+
+@dataclass
+class Commit:
+    sha: str
+    parents: list[str]
+    message: str
+    changed: list[str]
+
+    @property
+    def is_merge(self) -> bool:
+        return len(self.parents) > 1
+
+
+def range_commits(root: Path, revision_range: str) -> list[Commit]:
+    """The commits in `BASE..TIP`, oldest first."""
+    commits = []
+    for line in git(root, "rev-list", "--reverse", "--parents", revision_range).splitlines():
+        sha, *parents = line.split()
+        message = git(root, "log", "-1", "--format=%B", sha)
+        changed = [] if len(parents) > 1 else git(
+            root, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha
+        ).splitlines()
+        commits.append(Commit(sha, parents, message, changed))
+    return commits
+
+
+def adr_statuses_at(root: Path, rev: str) -> dict[str, str]:
+    """Each readable ADR in docs/adr/ at `rev` and its status; an ADR with no status is `unknown`."""
+    return {adr: front.get("status", "unknown") for adr, front in adrs_at(root, rev).items()}
+
+
+def tested_before(root: Path, tip: str, bug_id: str, tests: list[str]) -> bool:
+    """ADR-0010: whether a commit in `tip`'s history citing `bug_id` changes a test, as when the fix and its test
+    merged before the bug is closed."""
+    log = git(root, "log", "--no-merges", "--format=%H%x00%s", f"--grep=^{bug_id}:", tip)
+    for line in log.splitlines():
+        sha, subject = line.split("\0", 1)
+        if cited_id(subject) != bug_id:
+            continue
+        changed = git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha).splitlines()
+        if any(is_test(path, tests) for path in changed):
+            return True
+    return False
+
+
+def work_approval_refusals(work_root: Path, tip: str, checked: set[str]) -> list[str]:
+    """ADR-0006 and ADR-0007 over every commit in the work repo's history up to `tip`, so the code repo checks
+    the approvals of the state it reads. `checked` holds the commits already done, shared across tips."""
+    refusals = []
+    for line in git(work_root, "rev-list", "--reverse", "--parents", tip).splitlines():
+        sha, *parents = line.split()
+        if sha in checked or len(parents) > 1:  # a merge commit has no changes of its own here
+            continue
+        checked.add(sha)
+        parent = parents[0] if parents else None
+        changed = git(work_root, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha).splitlines()
+        before = read_work_at(work_root, parent) if parent else Work()
+        found = check_approvals(work_root, sha, parent, changed, before, read_work_at(work_root, sha))
+        refusals += [f"work repo {sha[:7]} {refusal}" for refusal in found]
+    return refusals
+
+
+def range_problem(revision_range: str) -> str | None:
+    """Why `revision_range` is not BASE..TIP, or None when it is. It reads nothing from git, so a
+    malformed range is refused the same way in any repo."""
+    if ".." not in revision_range or "..." in revision_range:
+        return f"--range takes BASE..TIP, got {revision_range!r}"
+    return None
+
+
+def range_tip(revision_range: str) -> str:
+    """The TIP of a well-formed BASE..TIP."""
+    return revision_range.split("..")[1] or "HEAD"
+
+
+def check_range(root: Path, revision_range: str, config: Config, into_main: bool = False,
+                work_root: Path | None = None) -> list[str]:
+    """Every rule over a range of commits, as CI runs it on a pull request. `into_main` is set when the
+    pull request targets the main branch, where spike code must not go (GOV-004). With `work_root`, the
+    project is split: each commit's items are read from the work repo at its trailer (ADR-0008)."""
+    if problem := range_problem(revision_range):
+        return [problem]
+    tip = range_tip(revision_range)
+    commits = range_commits(root, revision_range)
+    cache: dict[str, Work] = {}
+
+    def work_at(rev: str) -> Work:
+        if rev not in cache:
+            cache[rev] = read_work_at(root, rev)
+        return cache[rev]
+
+    builds = [commit for commit in commits if not commit.is_merge]
+    bug_lane: dict[str, list[str]] = {}
+    if work_root is None:
+        refusals = list(work_at(tip).problems)
+    else:
+        refusals = list(read_work_at(work_root, "HEAD").problems)
+    for commit in builds:
+        if work_root is None:
+            before = work_at(commit.parents[0]) if commit.parents else Work()
+            work = work_at(commit.sha)
+        else:
+            shas = trailer_shas(commit.message)
+            if not shas:
+                refusals.append(f"{commit.sha[:7]} GOV-001: in a split project a commit carries an {TRAILER} "
+                                "trailer naming the work-repo commit it was checked against; this one has none. "
+                                "Commit through the hook, which writes it.")
+                continue
+            missing = [sha for sha in shas if not has_commit(work_root, sha)]
+            if missing:
+                refusals.append(f"{commit.sha[:7]} GOV-001: the work repo has no commit {missing[0][:7]}. Push the "
+                                "work repo, then re-run the check.")
+                continue
+            # A squash merge repeats each squashed commit's trailer; the last one is the state to check.
+            if not all(is_ancestor(work_root, earlier, shas[-1]) for earlier in shas[:-1]):
+                refusals.append(f"{commit.sha[:7]} GOV-001: the {TRAILER} trailers of this commit are not in the "
+                                "order of the work repo's history, so its state cannot be told. Commit it again "
+                                "through the hook.")
+                continue
+            work = read_work_at(work_root, shas[-1])
+            before = None  # an item closes in the work repo, after the code commit (ADR-0008)
+        found = check_message(commit.message, work, before)
+        item_id = cited_id(commit_subject(commit.message))
+        item = lookup(item_id, work, before) if item_id else None
+        if into_main and item and not found:
+            found = check_spike_to_main(item, commit.changed)
+        if item and not found:
+            found = check_quick_lane(item, commit.changed)
+        if item and not found and item.type == "bug" and item.fields.get("lane") == "bug":
+            bug_lane.setdefault(item.id, []).extend(commit.changed)
+        if work_root is None:
+            found += check_approvals(root, commit.sha, commit.parents[0] if commit.parents else None,
+                                     commit.changed, before, work)
+        refusals += [f"{commit.sha[:7]} {refusal}" for refusal in found]
+    if work_root is not None:
+        checked: set[str] = set()
+        for commit in builds:
+            for sha in trailer_shas(commit.message):
+                if has_commit(work_root, sha):
+                    refusals += work_approval_refusals(work_root, sha, checked)
+    # The history lookup runs only for a bug the range alone would refuse.
+    untested = {bug_id: changed for bug_id, changed in bug_lane.items()
+                if not any(is_test(path, config.tests) for path in changed)
+                and not tested_before(root, tip, bug_id, config.tests)}
+    refusals += check_bug_lane(untested, config.tests)
+    if work_root is None:
+        adrs = adr_statuses_at(root, tip)
+    else:  # ADR-0009: a split project keeps its ADRs in the work repo, at the newest state the range names
+        states = [sha for commit in builds for sha in trailer_shas(commit.message) if has_commit(work_root, sha)]
+        adrs = adr_statuses_at(work_root, states[-1]) if states else {}
+    refusals += check_decisions(
+        [path for commit in builds for path in commit.changed],
+        [commit.message for commit in builds],
+        adrs,
+        config.watch,
+    )
+    refusals += check_workspace(root_entries_at(root, tip), config.root)
+    return refusals

@@ -1,0 +1,33 @@
+[project]
+# Not published as a package. "epicure" is taken on PyPI; pick a distribution name before ever publishing.
+name = "epicure"
+version = "0.3.0"
+description = "The cure for epic chaos: a governance standard for agent work, and the command that enforces it."
+readme = "README.md"
+license = "Apache-2.0"  # SPDX expression (ADR-0013)
+license-files = ["LICENSE"]
+authors = [{ name = "Christos Grigoras" }]
+keywords = ["ai-agents", "governance", "git", "traceability", "approvals"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Version Control :: Git",
+]
+requires-python = ">=3.11"  # tomllib (ADR-0002)
+dependencies = []  # stdlib only (GOV-002)
+
+[project.urls]
+Repository = "https://github.com/ChristosGrigoras/epicure"
+Issues = "https://github.com/ChristosGrigoras/epicure/issues"
+Changelog = "https://github.com/ChristosGrigoras/epicure/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["pytest>=8"]

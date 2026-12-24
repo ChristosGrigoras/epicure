@@ -1,0 +1,9 @@
+# epicure settings. Review the root list: it was filled from what was at the root when
+# epicure init ran. epicure's own entries (.epicure/, .epicure.toml, AGENTS.md, work/, docs/)
+# are always allowed and need not be listed.
+
+[workspace]  # GOV-003
+root = [".github/", ".gitignore", "CHANGELOG.md", "LICENSE", "README.md", "adapters/", "kit/", "pyproject.toml", "standard/", "templates/", "tests/"]
+
+[decisions]  # GOV-002
+watch = ["pyproject.toml"]

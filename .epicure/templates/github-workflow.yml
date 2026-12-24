@@ -1,0 +1,32 @@
+# epicure: checks every pull request against the rules (written by epicure init).
+# Local hooks can be skipped with --no-verify; this check is the real gate. To block merges on it,
+# make "epicure / check" a required status check in the branch protection for the main branch.
+name: epicure
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # the whole range, and the work items before each commit
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12" # epicure needs 3.11 or newer (ADR-0002)
+      - name: epicure check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          MAIN_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          into_main=""
+          if [ "$BASE_REF" = "$MAIN_BRANCH" ]; then into_main="--into-main"; fi
+          python3 .epicure/epicure.py check --range "$BASE_SHA..$HEAD_SHA" $into_main

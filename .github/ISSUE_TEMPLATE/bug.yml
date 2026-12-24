@@ -1,0 +1,30 @@
+name: Bug
+description: epicure did something wrong, or refused something it should accept
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Include the command and its full output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The smallest set of steps, from an empty repository if you can.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: "The output of `python3 .epicure/epicure.py --version`, and your Python, git and operating system."
+    validations:
+      required: true
