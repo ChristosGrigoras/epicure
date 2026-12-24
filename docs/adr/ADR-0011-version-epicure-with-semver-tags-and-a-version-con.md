@@ -1,8 +1,10 @@
 ---
 id: ADR-0011
-status: proposed
+status: accepted
 title: "Version epicure with semver tags and a VERSION constant in the entry file"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0011 Version epicure with semver tags and a VERSION constant in the entry file
