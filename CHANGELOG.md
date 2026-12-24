@@ -4,6 +4,13 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-24
+
+- **Security fix:** in a project that lists approvers, `check --range` could accept an approval, or a change to the approver
+  lists, that no key in force had signed. It now checks every commit in the range, merge commits included, against the lists in
+  force. Upgrade if you use `.epicure/approvers`, and see the security advisory.
+- After removing a key, bring open pull requests up to date, so that they are checked again (`docs/approvals.md`).
+
 ## 0.3.0 - 2026-12-24
 
 First public release.

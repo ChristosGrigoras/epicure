@@ -62,6 +62,10 @@ signed by an SSH key listed in that file as it was before the commit. A commit t
 `.epicure/approvers` itself needs the same signature, so a key cannot be added without an approver.
 Without the file, nothing is verified, and CI says so on every run.
 
+This holds for every commit in the range. A merge commit may hold what its parents add up to; anything more in it needs the
+signature. When the lists on the target branch have changed since a branch began, a commit on that branch needs a key that both
+allow. So a key that was removed cannot approve from an older branch.
+
 **Owners and delegation** (ADR-0007). With `.epicure/owners`, only a key listed there may change
 `.epicure/approvers` or `.epicure/owners`; approvals accept a key in either. A project may delegate
 approval to an agent by listing the agent's own key in `approvers`, never in `owners`, and saying so in
