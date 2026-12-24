@@ -1,8 +1,10 @@
 ---
 id: ADR-0009
-status: proposed
+status: accepted
 title: "Point a code repo at its work repo with a committed URL and an EPICURE_WORK override"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0009 Point a code repo at its work repo with a committed URL and an EPICURE_WORK override

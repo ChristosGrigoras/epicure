@@ -1,8 +1,10 @@
 ---
 id: ADR-0002
-status: proposed
+status: accepted
 title: How projects get epicure and how it reads its files
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0002 How projects get epicure and how it reads its files

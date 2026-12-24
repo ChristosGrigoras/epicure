@@ -1,8 +1,10 @@
 ---
 id: ADR-0012
-status: proposed
+status: accepted
 title: "What epicure 1.0 promises, and versions from 1.0 on"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0012 What epicure 1.0 promises, and versions from 1.0 on

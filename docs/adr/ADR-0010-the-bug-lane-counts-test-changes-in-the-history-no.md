@@ -1,8 +1,10 @@
 ---
 id: ADR-0010
-status: proposed
+status: accepted
 title: "The bug lane counts test changes in the history, not only the range"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0010 The bug lane counts test changes in the history, not only the range
