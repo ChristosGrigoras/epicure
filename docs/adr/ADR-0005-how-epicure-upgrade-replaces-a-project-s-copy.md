@@ -1,8 +1,10 @@
 ---
 id: ADR-0005
-status: proposed
+status: accepted
 title: "How epicure upgrade replaces a project's copy"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-24
 ---
 
 # ADR-0005 How epicure upgrade replaces a project's copy
