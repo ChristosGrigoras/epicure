@@ -12,10 +12,11 @@ from .approve import ApprovalError, approve
 from .close import CloseError, close_item, next_steps
 from .config import CONFIG_FILE, WORK_ENV, Config, ConfigError, load_config, load_config_at, local_work
 from .doctor import exit_code, render as render_checks, run_checks
-from .git import GitError, git, has_commit, is_git_repo, is_merge_in_progress
+from .git import GitError, git, has_commit, is_git_repo
 from .ids import PREFIXES, AllocationError
 from .init import init, init_split
 from .items import new_item
+from .merges import explained, own_merge_changes
 from .ranges import check_range, range_problem, range_tip
 from .rules import check_message, cited_id, commit_subject
 from .split import with_trailer
@@ -55,10 +56,13 @@ def cmd_check(args: argparse.Namespace) -> int:
     else:
         work = read_work(root / "work")
     refusals = list(work.problems)
-    if args.commit_msg and not (before is not None and is_merge_in_progress(root)):
+    merged = own_merge_changes(root) if before is not None else None
+    if args.commit_msg and merged != []:
         message = Path(args.commit_msg).read_text(encoding="utf-8")
         refused = check_message(message, work, before)
-        if refused and before is not None and may_be_amend(root, message):
+        if merged:
+            refused = explained(refused, merged)
+        elif refused and before is not None and may_be_amend(root, message):
             parent = read_work_at(root, "HEAD^") if has_commit(root, "HEAD^") else Work()
             if not check_message(message, work, parent):
                 refused = [refused[0] + AMEND_HINT, *refused[1:]]
@@ -98,9 +102,11 @@ def commit_split(root: Path, work_root: Path, message_file: Path) -> list[str]:
     except GitError as error:
         return [f"cannot read the work repo at {work_root}: {error}"]
     message = message_file.read_text(encoding="utf-8")
-    if is_merge_in_progress(root):
+    merged = own_merge_changes(root)
+    if merged == []:
         return list(work.problems)
-    refusals = [*work.problems, *check_message(message, work)]
+    refused = check_message(message, work)
+    refusals = [*work.problems, *(explained(refused, merged) if merged else refused)]
     if not refusals:
         message_file.write_text(with_trailer(message, sha), encoding="utf-8")
     return refusals

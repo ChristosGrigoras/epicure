@@ -8,6 +8,7 @@ from pathlib import Path
 from .approvals import adrs_at, check_approvals, list_changes
 from .config import Config, is_test
 from .git import git, has_commit, is_ancestor
+from .merges import explained, own_changes
 from .rules import (check_bug_lane, check_decisions, check_message, check_quick_lane,
                     check_spike_to_main, check_workspace, cited_id, commit_subject, lookup)
 from .split import TRAILER, trailer_shas
@@ -28,11 +29,16 @@ class Commit:
     sha: str
     parents: list[str]
     message: str
-    changed: list[str]
+    changed: list[str]  # for a merge, only what it changes itself (B-0002)
 
     @property
     def is_merge(self) -> bool:
         return len(self.parents) > 1
+
+    @property
+    def only_joins(self) -> bool:
+        """Whether this is a merge with no change of its own, which needs no work item (GOV-001)."""
+        return self.is_merge and not self.changed
 
 
 def range_commits(root: Path, revision_range: str) -> list[Commit]:
@@ -41,7 +47,7 @@ def range_commits(root: Path, revision_range: str) -> list[Commit]:
     for line in git(root, "rev-list", "--reverse", "--parents", revision_range).splitlines():
         sha, *parents = line.split()
         message = git(root, "log", "-1", "--format=%B", sha)
-        changed = [] if len(parents) > 1 else git(
+        changed = own_changes(root, parents, sha) if len(parents) > 1 else git(
             root, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha
         ).splitlines()
         commits.append(Commit(sha, parents, message, changed))
@@ -116,7 +122,7 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
             cache[rev] = read_work_at(root, rev)
         return cache[rev]
 
-    builds = [commit for commit in commits if not commit.is_merge]
+    builds = [commit for commit in commits if not commit.only_joins]
     bug_lane: dict[str, list[str]] = {}
     if work_root is None:
         refusals = list(work_at(tip).problems)
@@ -127,7 +133,7 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
         if work_root is None:  # merges too: a merge commit can hold changes of its own
             approvals = check_approvals(root, commit.sha, commit.parents, others)
             refusals += [f"{commit.sha[:7]} {refusal}" for refusal in approvals.values() if refusal]
-        if commit.is_merge:
+        if commit.only_joins:
             continue
         if work_root is None:
             before = work_at(commit.parents[0]) if commit.parents else Work()
@@ -135,9 +141,11 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
         else:
             shas = trailer_shas(commit.message)
             if not shas:
-                refusals.append(f"{commit.sha[:7]} GOV-001: in a split project a commit carries an {TRAILER} "
-                                "trailer naming the work-repo commit it was checked against; this one has none. "
-                                "Commit through the hook, which writes it.")
+                refusal = (f"GOV-001: in a split project a commit carries an {TRAILER} trailer naming the work-repo "
+                           "commit it was checked against; this one has none. Commit through the hook, which "
+                           "writes it.")
+                found = explained([refusal], commit.changed) if commit.is_merge else [refusal]
+                refusals += [f"{commit.sha[:7]} {refusal}" for refusal in found]
                 continue
             missing = [sha for sha in shas if not has_commit(work_root, sha)]
             if missing:
@@ -161,6 +169,8 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
             found = check_quick_lane(item, commit.changed)
         if item and not found and item.type == "bug" and item.fields.get("lane") == "bug":
             bug_lane.setdefault(item.id, []).extend(commit.changed)
+        if commit.is_merge:
+            found = explained(found, commit.changed)
         refusals += [f"{commit.sha[:7]} {refusal}" for refusal in found]
     if work_root is not None:
         checked: dict[str, dict[str, str]] = {}

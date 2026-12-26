@@ -13,6 +13,7 @@ with a newer one.
 | `_epicure/config.py` | `.epicure.toml` |
 | `_epicure/rules.py` | The checks for GOV-001 to GOV-004 |
 | `_epicure/ranges.py` | `check --range`: every commit in a range, as CI runs it |
+| `_epicure/merges.py` | What a merge commit changes itself, for the hook and `check --range` (GOV-001) |
 | `_epicure/ids.py` | Allocating IDs from the `epicure/ids` branch (ADR-0001) |
 | `_epicure/items.py` | `epicure new`: templates and item files |
 | `_epicure/init.py` | `epicure init` |
