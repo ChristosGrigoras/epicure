@@ -50,14 +50,6 @@ def git_input(root: Path, text: str, *args: str) -> str:
     return result.stdout
 
 
-def is_merge_in_progress(root: Path) -> bool:
-    try:
-        git_dir = Path(git(root, "rev-parse", "--absolute-git-dir").strip())
-    except GitError:
-        return False
-    return (git_dir / "MERGE_HEAD").exists()
-
-
 def is_ancestor(root: Path, earlier: str, later: str) -> bool:
     """Whether commit `earlier` is in the history of `later`."""
     try:
