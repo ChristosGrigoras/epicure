@@ -1,8 +1,10 @@
 ---
 id: ADR-0014
-status: proposed
+status: accepted
 title: "Say who may sign approvals, and list people's keys"
 date: 2026-12-24
+approved_by: christos-grigoras
+approved_on: 2026-12-26
 ---
 
 # ADR-0014 Say who may sign approvals, and list people's keys
