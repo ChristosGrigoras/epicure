@@ -24,8 +24,11 @@ def change(project, name, message=None):
     return commit(project, message or f"P-0001: add {name}")
 
 
-def merge(project, other, message="Merge", signed_by=None, edit=None):
-    """Merge `other`, with `edit` changing files inside the merge commit itself."""
+def merge(project, other, message=None, signed_by=None, edit=None):
+    """Merge `other`, with `edit` changing files inside the merge commit itself, which then cites P-0001. The hook is
+    off, as with --no-verify: these tests are about the range check."""
+    message = message or ("P-0001: merge" if edit else "Merge")
+    git(project, "config", "core.hooksPath", "/dev/null")
     git(project, "merge", "-q", "--no-ff", "--no-commit", other, check=False)
     if edit:
         edit()

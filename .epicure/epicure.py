@@ -73,6 +73,7 @@ from _epicure.git import *  # noqa: E402,F401,F403
 from _epicure.work import *  # noqa: E402,F401,F403
 from _epicure.config import *  # noqa: E402,F401,F403
 from _epicure.rules import *  # noqa: E402,F401,F403
+from _epicure.merges import *  # noqa: E402,F401,F403
 from _epicure.ranges import *  # noqa: E402,F401,F403
 from _epicure.approvals import *  # noqa: E402,F401,F403
 from _epicure.ids import *  # noqa: E402,F401,F403

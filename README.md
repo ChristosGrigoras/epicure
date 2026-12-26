@@ -46,7 +46,7 @@ An agent may write a plan, but it cannot approve one: approval is a signature ma
 
 ## Getting started
 
-Requirements: git, a git remote (GitHub or another host) and Python 3.11 or newer. No server or account is needed.
+Requirements: git 2.38 or newer, a git remote (GitHub or another host) and Python 3.11 or newer. No server or account is needed.
 
 ```sh
 git clone https://github.com/ChristosGrigoras/epicure.git ~/epicure

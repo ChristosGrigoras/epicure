@@ -4,6 +4,12 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+- **Refuses more:** a merge commit that changes something beyond joining its parents and resolving their conflicts is now
+  checked like any other commit, in the hook and in `check --range`. It needs a work item (GOV-001), and an accepted ADR when
+  it changes a watched dependency file (GOV-002). Before, such changes were not checked (B-0002).
+- That check needs git 2.38 or newer. With an older git, the hook lets merges through and says so, and `check --range` refuses
+  them.
+
 ## 0.4.0 - 2026-12-24
 
 - **Security fix:** in a project that lists approvers, `check --range` could accept an approval, or a change to the approver

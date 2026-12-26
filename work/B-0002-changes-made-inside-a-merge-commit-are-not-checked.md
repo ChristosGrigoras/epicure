@@ -1,7 +1,7 @@
 ---
 id: B-0002
 type: bug
-status: open
+status: done
 title: "Changes made inside a merge commit are not checked"
 lane: bug
 ---
@@ -47,7 +47,7 @@ editor makes such merges with a message of its own.
 
 ## Done when
 
-- [ ] A merge commit that changes something neither its parents nor a conflict explain is refused unless it cites a work item.
-- [ ] A watched dependency file changed that way needs an accepted ADR.
-- [ ] A merge that only joins its parents, or only resolves conflicts, still passes.
-- [ ] GOV-001, `docs/1.0.md` and the changelog say so.
+- [x] A merge commit that changes something neither its parents nor a conflict explain is refused unless it cites a work item.
+- [x] A watched dependency file changed that way needs an accepted ADR.
+- [x] A merge that only joins its parents, or only resolves conflicts, still passes.
+- [x] GOV-001, `docs/1.0.md` and the changelog say so.
