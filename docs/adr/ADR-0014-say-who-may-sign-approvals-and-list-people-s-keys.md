@@ -50,11 +50,16 @@ Requirements:
 3. **`delegated`:** an approval must be signed by a key in `approvers` or `owners`, as in ADR-0007. An approver that is not in
    `people` counts as an agent.
 4. **`.epicure/people`** has the same format as `approvers`. Keys are compared, not names. Being listed gives no power by itself.
-5. **Owners are people.** With a mode set, every key in `owners` must be in `people`, and there must be at least one.
+5. **Owners are people.** With a mode set, every key in `owners` must be in `people`. At least one key that may change the lists
+   must be in `people`: an owner's, or an approver's in a project without `owners`.
 6. **Who may change it.** Adding, changing or removing `[approvals]` or `.epicure/people` needs the signature that a change of
    `approvers` needs: an owner's, or an approver's in a project without `owners`.
-7. **Split projects.** The approvals are in the work repo, so its `.epicure.toml` and `.epicure/people` decide.
-8. **Without the setting,** nothing changes.
+7. **Everywhere in the history.** `[approvals]` and `people` are read as the approver lists are since 0.4.0: in every commit of
+   the range, merge commits included, as they were before that commit. A merge that only joins its parents needs no signature.
+   When they changed on the target branch after a branch began, an approval on that branch must pass under both states, so an
+   older branch does not escape `personal` or use a key that was taken off `people`.
+8. **Split projects.** The approvals are in the work repo, so its `.epicure.toml` and `.epicure/people` decide.
+9. **Without the setting,** nothing changes.
 
 The check runs in CI only, because a `commit-msg` hook runs before git signs the commit (ADR-0006).
 
@@ -64,4 +69,5 @@ The check runs in CI only, because a `commit-msg` hook runs before git signs the
 - `personal` means that the key is listed as a person's. It does not prove that a person was at the keyboard, and an owner who
   lists an agent's key as a person's lets it approve. The guides have to say so.
 - A project upgrades epicure first and sets the mode after, because an older version refuses the unknown section.
+- After changing the mode, bring open pull requests up to date, as after removing a key (`docs/approvals.md`).
 - ADR-0006 and ADR-0007 stand; this decision narrows who may sign where a project asks for it.
