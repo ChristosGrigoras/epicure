@@ -44,8 +44,9 @@ If a `done` task needs more work, that is a new task or a bug.
 
 ## Exceptions
 
-- **Merge commits** need no work item: each commit they bring in is checked. Approvals and approver lists are checked in
-  merge commits too (GOV-004).
+- **Merge commits** that only join their parents, or only resolve conflicts between them, need no work item: each commit
+  they bring in is checked. A merge commit that changes anything else, or drops what one side brought, is checked like any
+  other commit, by every rule. Approvals and approver lists are checked in every merge commit (GOV-004).
 - **Quick lane and spikes** still need a work item; they are exceptions to GOV-004, not to this rule.
 
 ## How it is checked
@@ -57,6 +58,12 @@ If a `done` task needs more work, that is a new task or a bug.
 - cites an item whose type and status are not allowed above.
 
 It runs in the `commit-msg` hook on each commit, and in CI on every commit of a pull request.
+
+For a merge commit, `epicure check` lets git make the same merge again and compares the two. A file that differs, and was not in
+conflict, is the merge's own change. This needs git 2.38 or newer: with an older git the hook lets the merge through and says
+so, and the range check refuses it.
+
+Not checked, and left to review: what a merge commit does inside a file that was in conflict.
 
 ## When a commit is refused
 

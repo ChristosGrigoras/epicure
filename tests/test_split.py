@@ -337,3 +337,30 @@ def test_a_range_that_ends_the_split_is_checked_as_unsplit(split, monkeypatch, c
     assert epicure.main(["--root", str(code), "check", "--range", "main..pr"]) == 1
     err = capsys.readouterr().err
     assert "GOV-001: T-9999 has no file in work/" in err and "NOT CHECKED" not in err
+
+
+def test_a_merge_in_a_split_project_is_checked_only_for_its_own_changes(split, tmp_path, capsys):
+    """B-0002: the hook writes the trailer when a merge has changes of its own, and CI asks for it."""
+    code = split["code"]
+    base = run(code, "rev-parse", "HEAD").strip()
+    for name in ("pr", "other"):
+        run(code, "switch", "-q", "-c", name, base)
+        (code / f"{name}.txt").write_text("x\n")
+        _, message = hook(code, f"T-0001: add {name}", tmp_path)
+        commit_all(code, message)
+    run(code, "switch", "-q", "pr")
+    run(code, "merge", "-q", "--no-commit", "--no-ff", "other")
+    assert hook(code, "Merge other", tmp_path) == (0, "Merge other")
+    (code / "extra.txt").write_text("x\n")
+    run(code, "add", "-A")
+    assert hook(code, "Merge other", tmp_path)[0] == 1
+    status, message = hook(code, "T-0001: merge other and add extra", tmp_path)
+    assert status == 0 and "Epicure-Work: " in message
+    commit_all(code, "Merge other")
+    capsys.readouterr()
+    check = ["--root", str(code), "check", "--range", f"{base}..HEAD"]
+    epicure.main(check)
+    assert "extra.txt itself" in capsys.readouterr().err
+    run(code, "commit", "-q", "--amend", "-m", message)
+    epicure.main(check)
+    assert "GOV-001" not in capsys.readouterr().err
