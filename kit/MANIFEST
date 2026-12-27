@@ -1,6 +1,6 @@
 # epicure MANIFEST (ADR-0004): sha256 of each code file. epicure refuses to run when these differ,
 # so copy epicure.py, _epicure/ and this file together. Regenerate with tests/update_manifest.py.
-51c2143cfa08c4e322c043e665cea09928e80d93c3893047b53dd4c9366a1310  epicure.py
+cf4fc4826b7b2149855e4ae030914ab817a76e76f2cd5e9ca33429a42f2a21e8  epicure.py
 372fff858ae2d894551674f24e0532e1212343804c958114ddb6d979613dd992  _epicure/__init__.py
 b5c34a6c9ea43ca997df2a23ba21dd52cb97fda56b9abce4f732244f341092f9  _epicure/approvals.py
 c5bd75bd397518657dc99e86b618cd275c58afcab2c318f12b6c43ca3451ea44  _epicure/approve.py

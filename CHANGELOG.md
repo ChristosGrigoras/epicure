@@ -4,6 +4,8 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-27
+
 - **Refuses more:** a merge commit that changes something beyond joining its parents and resolving their conflicts is now
   checked like any other commit, in the hook and in `check --range`. It needs a work item (GOV-001), and an accepted ADR when
   it changes a watched dependency file (GOV-002). Before, such changes were not checked (B-0002).
