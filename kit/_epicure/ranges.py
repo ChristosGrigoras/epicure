@@ -10,7 +10,7 @@ from .config import Config, is_test
 from .git import git, has_commit, is_ancestor
 from .merges import explained, own_changes
 from .rules import (check_bug_lane, check_decisions, check_message, check_quick_lane,
-                    check_spike_to_main, check_workspace, cited_id, commit_subject, lookup)
+                    check_spike_to_main, check_workspace, cited_id, commit_subject, fixes_or_closes, lookup)
 from .split import TRAILER, trailer_shas
 from .work import Work, read_work_at
 
@@ -168,7 +168,9 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
         if item and not found:
             found = check_quick_lane(item, commit.changed)
         if item and not found and item.type == "bug" and item.fields.get("lane") == "bug":
-            bug_lane.setdefault(item.id, []).extend(commit.changed)
+            # A split project's code commit always needs the test: a work/ folder there may hold code (ADR-0015).
+            if work_root is not None or fixes_or_closes(item, work, commit.changed):
+                bug_lane.setdefault(item.id, []).extend(commit.changed)
         if commit.is_merge:
             found = explained(found, commit.changed)
         refusals += [f"{commit.sha[:7]} {refusal}" for refusal in found]

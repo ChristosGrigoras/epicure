@@ -4,6 +4,9 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+- **Refuses less:** a pull request that only files a `lane: bug` bug, or edits its report, no longer needs a test. Fixing,
+  closing or dropping the bug still does (GOV-004, ADR-0015).
+
 ## 0.6.0 - 2026-12-31
 
 - **New setting:** `[approvals] mode` in `.epicure.toml` says who may sign approvals. With `personal`, only keys that are also

@@ -37,7 +37,7 @@ A bug may be marked `lane: bug` instead of having an approved plan, when:
 `[workspace] tests` in `.epicure.toml` (default `["tests/", "test/", "*_test.*", "test_*.*", "*.test.*"]`).
 Like `lane: quick`, the lane only counts from the commit after it is set.
 ADR-0010 widens this: a commit citing the bug that changed a test earlier, in the history the range builds
-on, counts too.
+on, counts too. ADR-0015 narrows when it is asked for: filing a bug or editing its report needs no test.
 
 - ✅ A one-line fix is one bug item and one or two commits; no approval round trip.
 - ✅ The test requirement is checked, unlike most of the quick lane's conditions.
