@@ -121,6 +121,18 @@ def fixes_or_closes(bug: WorkItem, work: Work, changed: list[str]) -> bool:
     return after is None or after.status != "open" or any(not path.startswith("work/") for path in changed)
 
 
+def closed_bugs(work: Work, parents: list[Work]) -> list[str]:
+    """The `lane: bug` bugs a commit sets to `done`, whichever item it cites (B-0003): done in the state it leaves, `work`,
+    and in none of its parents. A commit that closes a bug and takes its lane away at once still closes it."""
+    closed = []
+    for item in work.items.values():
+        earlier = [parent.items[item.id] for parent in parents if item.id in parent.items]
+        if item.status == "done" and all(e.status != "done" for e in earlier):
+            if any(i.type == "bug" and i.fields.get("lane") == "bug" for i in (item, *earlier)):
+                closed.append(item.id)
+    return closed
+
+
 def check_quick_lane(item: WorkItem, changed: list[str]) -> list[str]:
     """GOV-004: a quick-lane change is one file. The work items a commit touches do not count."""
     if item.fields.get("lane") != "quick":
