@@ -4,6 +4,8 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-31
+
 - **Refuses more:** setting a `lane: bug` bug to `done` needs a commit citing the bug that changed a test, whichever item the
   closing commit cites. Before, a commit citing another item, such as an epic, could close it with no test (B-0003). Bugs that
   are already closed are not affected.
@@ -13,6 +15,9 @@ Projects pin a version of epicure; every change to a rule or check is listed her
   new `EPICURE_CODE` to a checkout of the code repo; without it, the close is refused as before (ADR-0015).
 - `init --work-repo` gives a new work repo a CI workflow that checks out the code repo. An existing work repo adds that by hand:
   see "Closing bugs" in `docs/split-projects.md`.
+- The workflow templates pin `actions/checkout` 7.0.1 and `actions/setup-python` 7.1.0, because GitHub has deprecated the Node.js 20
+  that the older ones use. `upgrade` keeps your workflow and templates and names the ones that differ: copy the new pins from the
+  file it names. A self-hosted runner needs version 2.327.1 or newer.
 
 ## 0.6.0 - 2026-12-31
 
