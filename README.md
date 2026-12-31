@@ -65,7 +65,8 @@ git config user.signingkey ~/.ssh/id_ed25519.pub
 echo "you@example.com $(cut -d' ' -f1,2 ~/.ssh/id_ed25519.pub)" > .epicure/approvers
 ```
 
-Without `.epicure/approvers`, epicure checks that a plan is marked approved, but not by whom.
+Without `.epicure/approvers`, epicure checks that a plan is marked approved, but not by whom. A project can also say whether only
+people may approve, or agents with a key of their own too: see [Verified approvals](docs/approvals.md).
 
 **Commit the setup** under a first plan:
 

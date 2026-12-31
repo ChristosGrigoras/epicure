@@ -46,7 +46,7 @@ Watched files are listed under `[decisions] watch` in `.epicure.toml` (`pyprojec
 uses). This check runs in CI only; a single commit is too small a unit to judge.
 
 With `.epicure/approvers`, CI also refuses an ADR acceptance whose commit is not signed by a listed key,
-as for plan approvals (GOV-004, ADR-0006).
+as for plan approvals (GOV-004, ADR-0006). `[approvals] mode` applies to both (ADR-0014).
 
 Not checked, and left to review:
 

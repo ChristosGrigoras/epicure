@@ -18,6 +18,7 @@ with a newer one.
 | `_epicure/items.py` | `epicure new`: templates and item files |
 | `_epicure/init.py` | `epicure init` |
 | `_epicure/approvals.py` | `check --range`: approvals signed by a listed key, list changes by an owner (ADR-0006, ADR-0007) |
+| `_epicure/people.py` | The approval mode, and which listed keys are people's (ADR-0014) |
 | `_epicure/approve.py` | `epicure approve`: a signed approval commit, with `--key` for a delegated key (ADR-0006, ADR-0007) |
 | `_epicure/upgrade.py` | `epicure upgrade`: replaces a project's copy as a whole (ADR-0005) |
 | `_epicure/cli.py` | The command line |

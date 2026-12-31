@@ -27,3 +27,42 @@ agent approve, give it its own key, with a name that says it is an agent (`claud
 list it in `approvers`, never in `owners`. It signs with `approve <ID> --key <its key>`; `approved_by` is
 the key's name from the list, so the history shows which approvals were delegated. Remove its line to end
 the delegation (ADR-0007). Say in your own part of `AGENTS.md` that the agent may approve, and what.
+
+## Say who may approve: `personal` or `delegated`
+
+A listed key says who may approve, but not whether it belongs to a person or to an agent. A project can say that too
+(ADR-0014), in `.epicure.toml`:
+
+```toml
+[approvals]
+mode = "personal"    # only people may approve
+# mode = "delegated" # other listed approvers, such as an agent, may approve too
+```
+
+People's keys go in `.epicure/people`, in the same format as `.epicure/approvers`.
+
+| | `personal` | `delegated` |
+|---|---|---|
+| May approve | A key in `approvers` or `owners` that is also in `people` | Any key in `approvers` or `owners` |
+| An approver that is not in `people` | Is refused | Counts as an agent, and may approve |
+
+`epictetus` and `epicurus` are other names for `personal` and `delegated`. Without the setting, any listed key may approve.
+
+To set it up:
+
+1. Upgrade epicure first, in a pull request of its own: an older version refuses the `[approvals]` section.
+2. List every key that a person signs with in `.epicure/people`. Every key in `.epicure/owners` must be there. Keys are
+   compared, not names. Being in `people` gives no power by itself.
+3. Set the mode in the same commit, signed by an owner, or by an approver in a project without `.epicure/owners`.
+4. Bring open pull requests up to date, so that they are checked again. `doctor` names the mode and any approver that is not in
+   `people`.
+
+From then on, a change to the mode or to any of the three lists must be signed by a key that controls the lists and is in
+`people`. So an agent cannot change the mode or list itself as a person, in either mode. A change that would leave nobody able to
+change the lists is refused.
+
+In a split project, all of this goes in the work repo.
+
+**What `personal` does not prove.** It means that the key is listed as a person's, not that a person was at the keyboard. An
+agent that can use a person's key signs as that person, so protect the key as described above. And if an owner lists an agent's
+key in `people`, that agent can approve; the signed commit shows who listed it.
