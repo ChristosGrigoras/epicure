@@ -1,8 +1,10 @@
 ---
 id: P-0004
 type: plan
-status: proposed
+status: approved
 title: "Release epicure 0.6.0"
+approved_by: christos-grigoras
+approved_on: 2026-12-31
 ---
 
 # P-0004 Release epicure 0.6.0
