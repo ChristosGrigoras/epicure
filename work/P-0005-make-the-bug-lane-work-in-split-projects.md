@@ -1,8 +1,10 @@
 ---
 id: P-0005
 type: plan
-status: proposed
+status: approved
 title: "Make the bug lane work in split projects"
+approved_by: christos-grigoras
+approved_on: 2026-12-31
 ---
 
 # P-0005 Make the bug lane work in split projects
