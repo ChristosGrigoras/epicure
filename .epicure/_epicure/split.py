@@ -23,3 +23,17 @@ def with_trailer(message: str, sha: str) -> str:
     """The message with its trailer set to `sha`: an earlier trailer, such as after an amend, is replaced."""
     body = ANY_TRAILER_RE.sub("", message).rstrip("\n")
     return f"{body}\n\n{TRAILER}: {sha}\n"
+
+
+REMOTE_URL = re.compile(r"(?:https?|ssh|git)://(?:[^@/]*@)?([^/:]+)(?::\d+)?/+(.+)")
+REMOTE_SCP = re.compile(r"(?:[^@/:]+@)?([^/:]+):/*([^/].*)")  # git@host:path, which git reads as SSH
+
+
+def same_remote(a: str, b: str) -> bool:
+    """Whether two URLs name one repository: the same host and path, over HTTPS or SSH. The user name and
+    port belong to the protocol, so they are ignored. Anything else, such as a local path, is compared as it is."""
+    def norm(url: str) -> tuple[str, str]:
+        url = url.strip().rstrip("/").removesuffix(".git")
+        found = REMOTE_URL.fullmatch(url) or (None if "://" in url else REMOTE_SCP.fullmatch(url))
+        return (found[1].lower(), found[2]) if found else ("", url)
+    return norm(a) == norm(b)

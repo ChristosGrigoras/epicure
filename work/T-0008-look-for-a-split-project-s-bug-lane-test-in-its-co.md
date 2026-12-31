@@ -1,7 +1,7 @@
 ---
 id: T-0008
 type: task
-status: open
+status: done
 title: "Look for a split project's bug-lane test in its code repo"
 parent: P-0005
 ---
@@ -14,8 +14,8 @@ Task 2 of P-0005, as ADR-0015 decides it.
 
 Tests show, in a work repo:
 
-- [ ] A close passes when the code repo has a commit citing the bug that changes a test.
-- [ ] It is refused when that commit is missing, changes no test, or cites another bug.
-- [ ] It is refused without `EPICURE_CODE`, and when the checkout names another work repo. The refusal says what to do.
-- [ ] `epicure close` warns in the same cases.
-- [ ] In an unsplit project, `EPICURE_CODE` changes nothing.
+- [x] A close passes when the code repo has a commit citing the bug that changes a test.
+- [x] It is refused when that commit is missing, changes no test, or cites another bug.
+- [x] It is refused without `EPICURE_CODE`, and when the checkout names another work repo. The refusal says what to do.
+- [x] `epicure close` warns in the same cases.
+- [x] In an unsplit project, `EPICURE_CODE` changes nothing.
