@@ -149,3 +149,17 @@ def test_epicure_close_warns_only_when_the_code_repo_has_no_test(project, capsys
     add_test(code)
     assert epicure.main(["--root", str(work), "close", "B-0001"]) == 0
     assert "warning" not in "".join(capsys.readouterr()) and "status: done" in path.read_text()
+
+
+def test_a_close_citing_another_item_looks_in_the_code_repo_too(project, capsys):
+    """B-0003: in a work repo too, a close needs a test whichever item it cites."""
+    work, code = project
+    (work / "work" / "E-0001-epic.md").write_text("---\nid: E-0001\ntype: epic\nstatus: open\ntitle: An epic\n---\n")
+    commit_all(work, "E-0001: open the epic")
+    (work / "work" / "B-0001-bug.md").write_text(bug(CLOSED))
+    commit_all(work, "E-0001: close B-0001")
+    check = ["--root", str(work), "check", "--range", "HEAD~1..HEAD"]
+    assert epicure.main(check) == 1
+    assert "B-0001 is in the bug lane" in capsys.readouterr().err
+    add_test(code)
+    assert epicure.main(check) == 0

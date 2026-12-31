@@ -4,6 +4,9 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+- **Refuses more:** setting a `lane: bug` bug to `done` needs a commit citing the bug that changed a test, whichever item the
+  closing commit cites. Before, a commit citing another item, such as an epic, could close it with no test (B-0003). Bugs that
+  are already closed are not affected.
 - **Refuses less:** a pull request that only files a `lane: bug` bug, or edits its report, no longer needs a test. Fixing,
   closing or dropping the bug still does (GOV-004, ADR-0015).
 - **Refuses less, in split projects:** a work repo accepts the close of a `lane: bug` bug whose test is in the code repo. Set the

@@ -12,7 +12,8 @@ from .config import Config, is_test
 from .git import git, has_commit, is_ancestor
 from .merges import explained, own_changes
 from .rules import (check_bug_lane, check_decisions, check_message, check_quick_lane,
-                    check_spike_to_main, check_workspace, cited_id, commit_subject, fixes_or_closes, lookup)
+                    check_spike_to_main, check_workspace, cited_id, closed_bugs, commit_subject, fixes_or_closes,
+                    lookup)
 from .split import TRAILER, trailer_shas
 from .work import Work, read_work_at
 
@@ -140,6 +141,8 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
         if work_root is None:
             before = work_at(commit.parents[0]) if commit.parents else Work()
             work = work_at(commit.sha)
+            for bug_id in closed_bugs(work, [work_at(parent) for parent in commit.parents]):
+                bug_lane.setdefault(bug_id, [])  # what this commit changes counts only if it cites the bug (B-0003)
         else:
             shas = trailer_shas(commit.message)
             if not shas:
