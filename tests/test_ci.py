@@ -11,9 +11,9 @@ import epicure
 WORKFLOW = Path(epicure.__file__).resolve().parent.parent / "templates" / "github-workflow.yml"
 
 
-def run_script() -> str:
+def run_script(workflow: Path = WORKFLOW) -> str:
     """The shell script of the workflow's `epicure check` step, as GitHub Actions would run it."""
-    lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
+    lines = workflow.read_text(encoding="utf-8").splitlines()
     start = next(i for i, line in enumerate(lines) if line.strip() == "run: |") + 1
     indent = len(lines[start]) - len(lines[start].lstrip())
     script = []
@@ -71,16 +71,18 @@ def repo(tmp_path):
     return project
 
 
-def pull_request(repo: Path, base_ref: str = "main") -> subprocess.CompletedProcess:
+def pull_request(repo: Path, base_ref: str = "main", workflow: Path = WORKFLOW,
+                 **extra: str) -> subprocess.CompletedProcess:
     env = {
         **os.environ,
+        **extra,
         "GITHUB_ACTIONS": "true",
         "BASE_SHA": git(repo, "rev-parse", "main").strip(),
         "HEAD_SHA": git(repo, "rev-parse", "pr").strip(),
         "BASE_REF": base_ref,
         "MAIN_BRANCH": "main",
     }
-    return subprocess.run(["bash", "-e", "-c", run_script()], cwd=repo, env=env, capture_output=True, text=True)
+    return subprocess.run(["bash", "-e", "-c", run_script(workflow)], cwd=repo, env=env, capture_output=True, text=True)
 
 
 def test_a_good_pull_request_passes(repo):
@@ -116,3 +118,47 @@ def test_spike_answer_alone_may_go_to_main(repo):
     commit(repo, "S-0001: the answer", {spike.relative_to(repo).as_posix(): spike.read_text() + "\nIt works.\n"})
     result = pull_request(repo)
     assert result.returncode == 0, result.stderr
+
+
+# --- a split project's work repo, whose check reads the code repo (ADR-0015) ---
+
+WORK_WORKFLOW = WORKFLOW.with_name("github-workflow-work.yml")
+
+
+@pytest.fixture
+def closing(repo):
+    """The project as a work repo: a pull request that closes a bug, and the code repo that CI checks out inside it."""
+    git(repo, "checkout", "-q", "main")
+    text = "---\nid: B-0001\ntype: bug\nstatus: open\ntitle: A bug\nlane: bug\n---\n"
+    commit(repo, "B-0001: report the bug", {"work/B-0001-x.md": text})
+    git(repo, "checkout", "-q", "-B", "pr")
+    commit(repo, "B-0001: close it", {"work/B-0001-x.md": text.replace("open", "done")})
+    code = repo / "code-repo"
+    code.mkdir()
+    git(code, "init", "-q")
+    git(code, "config", "user.email", "test@example.com")
+    git(code, "config", "user.name", "Test")
+    origin = git(repo, "remote", "get-url", "origin").strip()
+    commit(code, "B-0001: fix it", {".epicure.toml": f'[work]\nremote = "{origin}"\n', "app.py": "x\n"})
+    return repo, code
+
+
+def close_in_ci(repo: Path, variable: str = "owner/code") -> subprocess.CompletedProcess:
+    return pull_request(repo, workflow=WORK_WORKFLOW, CODE_REPO=variable, EPICURE_CODE=str(repo / "code-repo"))
+
+
+def test_a_close_in_a_work_repo_passes_once_the_code_repo_has_the_test(closing):
+    repo, code = closing
+    result = close_in_ci(repo)
+    assert result.returncode == 1 and "has none either" in result.stderr
+    commit(code, "B-0001: reproduce it", {"tests/test_app.py": "def test_bug(): ...\n"})
+    result = close_in_ci(repo)
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_work_repo_without_the_variable_is_told_to_set_it(closing):
+    """Without EPICURE_CODE_REPO, the step that checks out the code repo is skipped."""
+    repo, code = closing
+    code.rename(repo.parent / "elsewhere")
+    result = close_in_ci(repo, variable="")
+    assert result.returncode == 1 and "EPICURE_CODE_REPO is not set" in result.stdout

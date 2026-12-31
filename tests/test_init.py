@@ -50,7 +50,8 @@ def test_init_creates_everything_in_a_fresh_repo(repo):
     assert os.access(repo / ".epicure" / "epicure.py", os.X_OK)
     templates = {p.name for p in (repo / ".epicure" / "templates").iterdir()}
     assert templates == {"epic.md", "feature.md", "plan.md", "task.md", "spike.md", "bug.md", "adr.md",
-                         "agents-section.md", "github-workflow.yml", "github-workflow-split.yml"}
+                         "agents-section.md", "github-workflow.yml", "github-workflow-split.yml",
+                         "github-workflow-work.yml"}
     assert (repo / ".github" / "workflows" / "epicure.yml").exists()
     assert (repo / "work").is_dir() and (repo / "docs" / "adr").is_dir()
     assert "<!-- epicure:start" in (repo / "AGENTS.md").read_text()

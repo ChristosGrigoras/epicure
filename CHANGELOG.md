@@ -8,6 +8,8 @@ Projects pin a version of epicure; every change to a rule or check is listed her
   closing or dropping the bug still does (GOV-004, ADR-0015).
 - **Refuses less, in split projects:** a work repo accepts the close of a `lane: bug` bug whose test is in the code repo. Set the
   new `EPICURE_CODE` to a checkout of the code repo; without it, the close is refused as before (ADR-0015).
+- `init --work-repo` gives a new work repo a CI workflow that checks out the code repo. An existing work repo adds that by hand:
+  see "Closing bugs" in `docs/split-projects.md`.
 
 ## 0.6.0 - 2026-12-31
 

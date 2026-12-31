@@ -1,0 +1,48 @@
+# epicure: checks every pull request of a work repo, which holds the work items of a project whose code is in
+# another repo (ADR-0009). Written by epicure init --work-repo.
+# A bug is closed here and its test is in the code repo, so the check reads the code repo too (ADR-0015).
+# Needed: the repository variable EPICURE_CODE_REPO (owner/name of the code repo) and, only when the code repo
+# is private, the secret EPICURE_CODE_DEPLOY_KEY (a read-only deploy key for it).
+# Local hooks can be skipped with --no-verify; this check is the real gate. To block merges on it,
+# make "epicure / check" a required status check in the branch protection for the main branch.
+name: epicure
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # the whole range, and the work items before each commit
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: vars.EPICURE_CODE_REPO != ''
+        with:
+          repository: ${{ vars.EPICURE_CODE_REPO }}
+          ssh-key: ${{ secrets.EPICURE_CODE_DEPLOY_KEY }} # empty for a public code repo, which needs no key
+          path: code-repo
+          fetch-depth: 0 # a bug's test may be anywhere in the history; a shallow clone is refused
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12" # epicure needs 3.11 or newer (ADR-0002)
+      - name: epicure check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          MAIN_BRANCH: ${{ github.event.repository.default_branch }}
+          CODE_REPO: ${{ vars.EPICURE_CODE_REPO }}
+          EPICURE_CODE: ${{ github.workspace }}/code-repo
+        run: |
+          into_main=""
+          if [ "$BASE_REF" = "$MAIN_BRANCH" ]; then into_main="--into-main"; fi
+          if [ -z "$CODE_REPO" ]; then
+            echo "::warning title=epicure::The repository variable EPICURE_CODE_REPO is not set, so closing a lane: bug bug is refused."
+          fi
+          python3 .epicure/epicure.py check --range "$BASE_SHA..$HEAD_SHA" $into_main

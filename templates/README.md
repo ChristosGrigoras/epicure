@@ -8,6 +8,8 @@ The files `epicure new` and `epicure init` copy into projects.
 | `adr.md` | `epicure new adr` | `docs/adr/<ID>-<slug>.md` |
 | `agents-section.md` | `epicure init` | the epicure section of the project's `AGENTS.md` |
 | `github-workflow.yml` | `epicure init` | `.github/workflows/epicure.yml`, which runs `check --range` on pull requests |
+| `github-workflow-split.yml` | `epicure init --work-repo` | the same file in a split project's code repo |
+| `github-workflow-work.yml` | `epicure init --work-repo` | the same file in a split project's work repo |
 
 ## Placeholders
 
