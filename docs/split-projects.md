@@ -60,6 +60,42 @@ earlier has a workflow without that step. After `upgrade`, replace it, unless yo
 
 Without such a checkout the close is refused, and the message says why.
 
+## Protect the work repo's main branch
+
+The code repo's CI runs the copy of epicure that is on the work repo's main branch. So whoever can push there directly can change
+the check itself, or replace the history with one that has approver lists of their own. No check in the repo can stop that. In the
+work repo's settings, demand a pull request and a passing check for the main branch, forbid force pushes, and let nobody bypass
+that except the owners. On GitHub, private repos need a paid plan for this. Without it, give push access only to people and agents
+you would trust with every approval.
+
+## When a change of the approver lists was refused
+
+A pull request cannot rewrite the work repo's main branch, so a refused change that got there stays in its history. Such a change
+of the lists or of `[approvals] mode` takes no effect: the lists from before it stay in force, whatever the files say, and later
+signatures are checked against those (ADR-0016). Until it is settled, CI refuses every code commit that names a later state of the
+work repo.
+
+**To settle it,** a person whose key may change the lists in force (an owner, or an approver in a project without
+`.epicure/owners`):
+
+1. Looks at what the refused commit did: `git show <the commit that CI names>`.
+2. Sets every list that it changed to what it should be. Each of those files has to change in this commit. To keep a list as it
+   is, change a comment line in it (`# checked`). To keep a mode as it is, take it out in this commit and set it again in the next.
+3. Signs the commit: `git commit -S`. The work repo's own CI judges each pull request by the files, so it may refuse this commit
+   when the refused change took the owner's key out. Then an owner has to merge it past that check.
+
+Approvals made in between then count if their key was listed when they were made and still is in the lists you leave. For the
+others, set the plan back to `proposed` and approve it again.
+
+**If every owner key is lost,** nobody can settle it. Start a new work repo:
+
+1. Copy `work/`, `docs/adr/`, `.epicure/` and `.epicure.toml` into a new repo, without the old history. Put the new keys in the
+   lists: at least two owner keys, one kept offline. Read through the approved plans, because this first commit accepts them all.
+   Commit and push, then run `python3 .epicure/epicure.py init` there, so that new items continue the old numbers.
+2. In a pull request to the code repo that a person reviews, change `[work] remote` in `.epicure.toml` to the new repo, and update
+   the CI secrets from step 4 of the setup.
+3. Keep the old repo, read-only, as the archive. Code commits from before the change name states in it.
+
 ## Known limits
 
 - A work repo can look for tests in one code repo only: `EPICURE_CODE` names a single checkout.

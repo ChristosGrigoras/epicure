@@ -14,6 +14,7 @@ from .merges import explained, own_changes
 from .rules import (check_bug_lane, check_decisions, check_message, check_quick_lane,
                     check_spike_to_main, check_workspace, cited_id, closed_bugs, commit_subject, fixes_or_closes,
                     lookup)
+from .settling import history_refusals
 from .split import TRAILER, trailer_shas
 from .work import Work, read_work_at
 
@@ -74,26 +75,6 @@ def tested_before(root: Path, tip: str, bug_id: str, tests: list[str]) -> bool:
         if any(is_test(path, tests) for path in changed):
             return True
     return False
-
-
-def work_approval_refusals(work_root: Path, tip: str, checked: dict[str, dict[str, str]]) -> list[str]:
-    """ADR-0006 and ADR-0007 over every commit in the work repo's history up to `tip`, so the code repo checks
-    the approvals of the state it reads. That history cannot be rewritten, so a later valid approval of the same
-    item, or a later valid change of the lists, settles an earlier refusal. `checked` keeps each commit's
-    refusals and what it did validly, shared across tips."""
-    others = list_changes(work_root, tip, "HEAD")
-    open_: dict[tuple[str, str], str] = {}
-    for line in git(work_root, "rev-list", "--reverse", "--topo-order", "--parents", tip).splitlines():
-        sha, *parents = line.split()
-        if sha not in checked:
-            checked[sha] = check_approvals(work_root, sha, parents, others)
-        for about, refusal in checked[sha].items():
-            if refusal:
-                open_[about, sha] = f"work repo {sha[:7]} {refusal}"
-            else:
-                for key in [k for k in open_ if k[0] == about and is_ancestor(work_root, k[1], sha)]:
-                    del open_[key]
-    return list(open_.values())
 
 
 def range_problem(revision_range: str) -> str | None:
@@ -180,11 +161,8 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
             found = explained(found, commit.changed)
         refusals += [f"{commit.sha[:7]} {refusal}" for refusal in found]
     if work_root is not None:
-        checked: dict[str, dict[str, str]] = {}
-        for commit in builds:
-            for sha in trailer_shas(commit.message):
-                if has_commit(work_root, sha):
-                    refusals += work_approval_refusals(work_root, sha, checked)
+        named = [sha for commit in builds for sha in trailer_shas(commit.message) if has_commit(work_root, sha)]
+        refusals += dict.fromkeys(history_refusals(work_root, named) if named else [])
     # The history lookup runs only for a bug the range alone would refuse.
     untested = {bug_id: changed for bug_id, changed in bug_lane.items()
                 if not any(is_test(path, config.tests) for path in changed)

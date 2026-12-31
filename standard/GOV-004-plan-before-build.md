@@ -77,6 +77,11 @@ approval to an agent by listing the agent's own key in `approvers`, never in `ow
 its `AGENTS.md`. The signature, and `approved_by` written by `epicure approve`, then show the approval was
 the agent's.
 
+**In a split project,** the code repo's CI checks the approvals in the work repo's whole history, which cannot be rewritten. So a
+later valid commit may settle an earlier refused one (ADR-0016). A refused change of the lists or the mode takes no effect: later
+signatures are checked against the lists from before it. It is settled only by a commit that changes the same lists, signed by a key
+that could change them before.
+
 **People and agents** (ADR-0014). A project may set `[approvals] mode` in `.epicure.toml` and list people's keys in
 `.epicure/people`. With `personal`, CI accepts an approval only from a key that is in `people` as well as in `approvers` or
 `owners`. With `delegated`, a key in `approvers` or `owners` is enough, and an approver that is not in `people` counts as an
@@ -102,6 +107,8 @@ Not checked, and left to review:
 - **Plan not approved:** ask the human to review and approve the plan; do not set the status yourself.
 - **Approval not signed:** the approver runs `epicure approve <ID>`, or signs the commit with
   `git commit -S`. An agent does not try to sign; it hands the approval back to the human.
+- **A refused change of the lists in a work repo's history:** an owner from before it settles it, as `docs/split-projects.md` says.
+  An agent does not try to; it hands it to the human.
 - **Signed by a key that is not in `.epicure/people`:** the project is `personal`, so a person approves it.
 - **No plan:** write one (`epicure new plan "<title>"`), or, if the change truly fits the quick lane, mark
   the task `lane: quick` with its one-line plan.
