@@ -1,8 +1,10 @@
 ---
 id: P-0007
 type: plan
-status: proposed
+status: approved
 title: "Release epicure 0.8.0 with who may settle a refused list change"
+approved_by: christos-grigoras
+approved_on: 2026-12-31
 ---
 
 # P-0007 Release epicure 0.8.0 with who may settle a refused list change
