@@ -1,8 +1,10 @@
 ---
 id: ADR-0015
-status: proposed
+status: accepted
 title: "Look for a split project's bug-lane test in its code repo"
 date: 2026-12-31
+approved_by: christos-grigoras
+approved_on: 2026-12-31
 ---
 
 # ADR-0015 Look for a split project's bug-lane test in its code repo
