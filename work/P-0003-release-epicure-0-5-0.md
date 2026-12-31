@@ -1,7 +1,7 @@
 ---
 id: P-0003
 type: plan
-status: approved
+status: done
 title: "Release epicure 0.5.0"
 approved_by: christos-grigoras
 approved_on: 2026-12-27
