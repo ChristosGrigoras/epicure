@@ -7,8 +7,10 @@ import re
 from pathlib import Path
 
 from .approvals import APPROVERS, GRANTED, OWNERS
+from .config import CONFIG_FILE, ConfigError, load_config
 from .frontmatter import parse_front_matter
 from .git import GitError, git, is_git_repo
+from .people import PEOPLE, key_of, only_people
 from .rules import ADR_RE
 from .work import read_work
 
@@ -73,6 +75,19 @@ def principal(root: Path, key: tuple[str, str]) -> str | None:
     return None
 
 
+def may_approve(root: Path, key: tuple[str, str]) -> bool:
+    """Whether the project's mode lets this listed key approve: with `personal`, only a key in `.epicure/people`."""
+    try:
+        mode = load_config(root).mode
+    except ConfigError as error:
+        raise ApprovalError(str(error)) from None
+    if mode is None or not only_people([mode]):
+        return True
+    people = root / PEOPLE
+    lines = people.read_text(encoding="utf-8").splitlines() if people.exists() else []
+    return key[1] in {key_of(line) for line in lines}
+
+
 def granted_text(text: str, status: str, name: str, day: str) -> str:
     """The file with its status set and approved_by and approved_on written at the end of the front matter."""
     head, sep, body = text.partition("\n---\n")
@@ -104,6 +119,9 @@ def approve(root: Path, item_id: str, cite: str | None = None, today: datetime.d
     if listed and name is None:
         raise ApprovalError(f"the signing key {signing} is not in {APPROVERS} or {OWNERS}, so CI would refuse "
                             "this approval; sign with a listed key")
+    if listed and not may_approve(root, found):
+        raise ApprovalError(f"the signing key {signing} is not in {PEOPLE}, and {CONFIG_FILE} says that only people "
+                            "approve here, so CI would refuse this approval; a person must approve it (ADR-0014)")
     name = name or setting(root, "user.name")
     path.write_text(granted_text(text, GRANTED[kind], name, (today or datetime.date.today()).isoformat()),
                     encoding="utf-8")

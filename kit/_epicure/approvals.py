@@ -1,4 +1,5 @@
-"""Verifying that a human approved: signed approval commits, checked against .epicure/approvers (ADR-0006)."""
+"""Verifying that a human approved: signed approval commits, checked against .epicure/approvers (ADR-0006)
+and, where the project says who may sign, against .epicure/people (ADR-0014)."""
 
 from __future__ import annotations
 
@@ -8,13 +9,17 @@ from itertools import combinations
 from pathlib import Path
 from typing import NamedTuple
 
+from .config import CONFIG_FILE
 from .frontmatter import FrontMatterError, parse_front_matter
 from .git import GitError, git, is_ancestor
+from .people import PEOPLE, modes_at, of_people, only_people, unusable
 from .rules import ADR_RE
 from .work import Work, read_work_at
 
 APPROVERS = ".epicure/approvers"
 OWNERS = ".epicure/owners"  # the keys that may change who may approve (ADR-0007)
+LISTS = (APPROVERS, OWNERS, PEOPLE)
+MODE = f"[approvals] in {CONFIG_FILE}"
 GRANTED = {"plan": "approved", "adr": "accepted"}  # the statuses only a human may set (GOV-002, GOV-004)
 HOW_TO_SIGN = ("make it with epicure approve, or sign the commit yourself (git commit -S) with a key listed in "
                f"{APPROVERS}")
@@ -64,9 +69,11 @@ def grants(work: Work, adrs: dict[str, dict[str, str]]) -> dict[str, tuple[str, 
 
 
 class State(NamedTuple):
-    """What a signature protects at a commit: the lines of both lists, and the grants as (ID, *grant)."""
+    """What a signature protects at a commit: the lines of the lists, the mode, and the grants as (ID, *grant)."""
     approvers: frozenset = frozenset()
     owners: frozenset = frozenset()
+    people: frozenset = frozenset()
+    modes: frozenset = frozenset()  # one, or none; two while histories that disagree are compared
     grants: frozenset = frozenset()
 
 
@@ -78,10 +85,11 @@ def state_at(root: Path, rev: str) -> State:
         text = approvers_at(root, rev, path)
         return frozenset() if text is None else frozenset(["", *text.splitlines()])  # "" tells empty from missing
 
-    objects = git(root, "ls-tree", "--full-tree", rev, "--", "work", "docs/adr", APPROVERS, OWNERS)
+    objects = git(root, "ls-tree", "--full-tree", rev, "--", "work", "docs/adr", *LISTS, CONFIG_FILE)
     if objects not in STATES:
         granted = grants(read_work_at(root, rev), adrs_at(root, rev))
-        STATES[objects] = State(lines(APPROVERS), lines(OWNERS), frozenset((i, *grant) for i, grant in granted.items()))
+        STATES[objects] = State(*(lines(path) for path in LISTS), modes_at(root, rev),
+                                frozenset((i, *grant) for i, grant in granted.items()))
     return STATES[objects]
 
 
@@ -96,6 +104,10 @@ def combined(sides: list[State], bases: list[State]) -> State:
     return State(*(field(name) for name in State._fields))
 
 
+def problem(state: State) -> str:
+    return unusable(state.modes, state.owners, state.approvers, state.people)
+
+
 def merge_bases(root: Path, one: str, other: str) -> list[str]:
     try:
         return git(root, "merge-base", "--all", one, other).split()
@@ -104,8 +116,8 @@ def merge_bases(root: Path, one: str, other: str) -> list[str]:
 
 
 def list_changes(root: Path, *revs: str) -> list[str]:
-    """The commits in `revs` that change an approver list."""
-    return git(root, "rev-list", "--full-history", *revs, "--", APPROVERS, OWNERS).split()
+    """The commits in `revs` that change an approver list, or the file that holds the mode."""
+    return git(root, "rev-list", "--full-history", *revs, "--", *LISTS, CONFIG_FILE).split()
 
 
 def signer(root: Path, sha: str, approvers: str) -> str | None:
@@ -120,40 +132,66 @@ def signer(root: Path, sha: str, approvers: str) -> str | None:
     return name.strip() or "an approver" if status.strip() == "G" else None
 
 
+def approval_refusal(root: Path, sha: str, view: State) -> str:
+    """Why the signature of `sha` cannot approve under `view`, after the words "but it is"; "" when it can."""
+    listed = view.approvers | view.owners
+    if only_people(view.modes):
+        if signer(root, sha, "\n".join(of_people(listed, view.people))):
+            return ""
+        if signer(root, sha, "\n".join(listed)):
+            return (f"signed by a key that is not in {PEOPLE}, and in this project only people approve "
+                    f"([approvals] mode in {CONFIG_FILE}). A person must approve it: {HOW_TO_SIGN} and {PEOPLE}.")
+    elif signer(root, sha, "\n".join(listed)):
+        return ""
+    return (f"not signed by a key in {APPROVERS} or {OWNERS} as they were before the commit. Only an approver may "
+            f"do this: {HOW_TO_SIGN}.")
+
+
+def lists_refusal(root: Path, sha: str, view: State, changed: list[str]) -> str:
+    """Why the signature of `sha` cannot change who may approve under `view`, or "" when it can. With a mode set,
+    the key must be a person's, so that an agent cannot change the mode or call itself a person (ADR-0014)."""
+    controlling, keys, who = (OWNERS, view.owners, "an owner") if view.owners else \
+        (APPROVERS, view.approvers, "an approver")
+    if signer(root, sha, "\n".join(of_people(keys, view.people) if view.modes else keys)):
+        return ""
+    rule = "ADR-0014" if view.modes or PEOPLE in changed or MODE in changed else "ADR-0007"
+    also = f" and in {PEOPLE}" if view.modes else ""
+    return (f"{rule}: this commit changes {' and '.join(changed)}, but it is not signed by a key in "
+            f"{controlling}{also} as it was before the commit. Only {who} may change who may approve.")
+
+
 def check_approvals(root: Path, sha: str, parents: list[str], others: Iterable[str]) -> dict[str, str]:
-    """ADR-0006 and ADR-0007 for one commit: what it approves or changes, an ID or "lists", and why that is refused,
-    or "" when a listed key signed it. A merge is compared with what its parents add up to. The lists at `others`
-    count too when they are on another line of history, so that a key removed there cannot sign here. Nothing is
-    checked until the project has a list."""
+    """ADR-0006, ADR-0007 and ADR-0014 for one commit: what it approves or changes, an ID or "lists", and why that is
+    refused, or "" when a key that may do it signed it. A merge is compared with what its parents add up to. The lists
+    and the mode at `others` count too when they are on another line of history, so that a key removed there cannot
+    sign here. Signatures are not checked until the project has a list."""
     def at(*revs: str) -> list[State]:
         return [state_at(root, rev) for rev in revs]
 
     bases = {base for one, other in combinations(parents, 2) for base in merge_bases(root, one, other)}
     before, after = combined(at(*parents), at(*bases)), state_at(root, sha)
     needs = sorted({grant[0] for grant in after.grants - before.grants})
-    lists = [path for path, old, new in ((APPROVERS, before.approvers, after.approvers),
-                                         (OWNERS, before.owners, after.owners)) if old != new]
-    if not needs and not lists:
+    changed = [name for name, old, new in zip((*LISTS, MODE), before, after) if old != new]
+    # A merge can join a mode and lists that do not go together, though neither side is wrong and nobody edited it.
+    broken = problem(after) if changed or not any(problem(parent) for parent in at(*parents)) else ""
+    if not needs and not changed and not broken:
         return {}
     views = [(before, "")]
     for other in others:
         if not is_ancestor(root, other, sha) and not is_ancestor(root, sha, other):
             views.append((combined([before, *at(other)], at(*merge_bases(root, sha, other))),
                           " The lists changed since this branch began, and the lists now in force count too."))
-    found = dict.fromkeys([*needs, *(["lists"] if lists else [])], "")
+    found = dict.fromkeys([*needs, *(["lists"] if changed or broken else [])], "")
     for view, since in views:
         if not view.approvers and not view.owners:
             continue  # no lists yet: the commit that creates them is reviewed in its pull request
-        if needs and not signer(root, sha, "\n".join(view.approvers | view.owners)):
+        if needs and (why := approval_refusal(root, sha, view)):
+            rule = "ADR-0014" if why.startswith("signed") else "ADR-0006"
             for item_id in needs:
-                found[item_id] = found[item_id] or (
-                    f"ADR-0006: this commit approves or accepts {item_id}, but it is not signed by a key in "
-                    f"{APPROVERS} or {OWNERS} as they were before the commit. Only an approver may do this: "
-                    f"{HOW_TO_SIGN}.{since}")
-        controlling, keys, who = (OWNERS, view.owners, "an owner") if view.owners else \
-            (APPROVERS, view.approvers, "an approver")
-        if lists and not signer(root, sha, "\n".join(keys)):
-            found["lists"] = found["lists"] or (
-                f"ADR-0007: this commit changes {' and '.join(lists)}, but it is not signed by a key in "
-                f"{controlling} as it was before the commit. Only {who} may change who may approve.{since}")
+                found[item_id] = found[item_id] or \
+                    f"{rule}: this commit approves or accepts {item_id}, but it is {why}{since}"
+        if changed and not found["lists"] and (why := lists_refusal(root, sha, view, changed)):
+            found["lists"] = why + since
+    if broken and not found["lists"]:
+        found["lists"] = f"ADR-0014: after this commit, {broken}."
     return found

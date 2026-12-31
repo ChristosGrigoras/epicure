@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kit"))
 # ADR-0012: every refusal `check` gives starts with the rule or decision that refuses it, so a script or a person
 # can tell which rule it was while the wording changes. A range check puts a short commit hash first, and a split
 # one may name the work repo's commit.
-RULE_ID = re.compile(r"^(?:[0-9a-f]{7} |work repo [0-9a-f]{7} )?(?:GOV-00[1-4]|ADR-000[67]): ")
+RULE_ID = re.compile(r"^(?:[0-9a-f]{7} |work repo [0-9a-f]{7} )?(?:GOV-00[1-4]|ADR-000[67]|ADR-0014): ")
 # What `check` says that is not a rule refusing a change, each with why it is allowed.
 EXEMPT = (
     (re.compile(r"^\S+: line \d+: "), "an item file that cannot be read: it starts with its file and line"),
