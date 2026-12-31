@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
 import shlex
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +13,7 @@ from .git import GitError, git, is_git_repo
 from .ids import IDS_BRANCH
 from .init import HOOK_MARK, ignored
 from .people import PEOPLE, of_people, unusable
+from .split import same_remote
 
 OK, WARN, MISSING, SKIPPED = "ok", "warn", "missing", "skipped"
 WORKFLOW = ".github/workflows/epicure.yml"
@@ -175,20 +175,6 @@ def check_version(root: Path, running: str, where: str = "") -> Check:
     if have != running:
         return Check(WARN, f"the vendored copy is epicure {have}, but this is epicure {running}", upgrade)
     return Check(OK, f"the vendored copy is epicure {have}")
-
-
-REMOTE_URL = re.compile(r"(?:https?|ssh|git)://(?:[^@/]*@)?([^/:]+)(?::\d+)?/+(.+)")
-REMOTE_SCP = re.compile(r"(?:[^@/:]+@)?([^/:]+):/*([^/].*)")  # git@host:path, which git reads as SSH
-
-
-def same_remote(a: str, b: str) -> bool:
-    """Whether two URLs name one repository: the same host and path, over HTTPS or SSH. The user name and
-    port belong to the protocol, so they are ignored. Anything else, such as a local path, is compared as it is."""
-    def norm(url: str) -> tuple[str, str]:
-        url = url.strip().rstrip("/").removesuffix(".git")
-        found = REMOTE_URL.fullmatch(url) or (None if "://" in url else REMOTE_SCP.fullmatch(url))
-        return (found[1].lower(), found[2]) if found else ("", url)
-    return norm(a) == norm(b)
 
 
 def check_work_checkout(url: str) -> tuple[Check, Path | None]:

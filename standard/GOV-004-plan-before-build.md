@@ -51,7 +51,9 @@ it is paid. Requiring re-approval when the plan changes keeps that agreement tru
   range or already in the history the range builds on (ADR-0010), so a bug can be closed in a pull request
   of its own after its fix and test merged. Nothing is asked for while the commits citing the bug change only
   files in `work/` and leave it `open`, as when it is filed or its report is edited (ADR-0015). In a split
-  project's code repo, every commit citing the bug counts.
+  project's code repo, every commit citing the bug counts. In its work repo, where the bug is closed, the test is
+  also looked for in the code repo's history, from the checkout that `EPICURE_CODE` names. That checkout counts only
+  if its committed `[work] remote` is the work repo's `origin`; without it, the close is refused.
 - A commit citing a **spike** is refused on its way to `main` unless it changes only that spike's own
   work item file. On other branches, spike commits are allowed.
 
@@ -104,6 +106,6 @@ Not checked, and left to review:
   the task `lane: quick` with its one-line plan.
 - **Bug lane without a test:** add the test that reproduces the bug, failing before the fix and passing
   after it, in a commit citing the bug; or give the bug an approved plan. A test already merged in a
-  commit citing the bug counts.
+  commit citing the bug counts. In a work repo, set `EPICURE_CODE` to an up-to-date checkout of the code repo.
 - **Spike code on its way to `main`:** keep the code on the spike branch; bring only the written answer,
   then plan the real work.

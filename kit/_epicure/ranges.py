@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 from .approvals import adrs_at, check_approvals, list_changes
+from .code_repo import find_code_repo
 from .config import Config, is_test
 from .git import git, has_commit, is_ancestor
 from .merges import explained, own_changes
@@ -184,7 +186,12 @@ def check_range(root: Path, revision_range: str, config: Config, into_main: bool
     untested = {bug_id: changed for bug_id, changed in bug_lane.items()
                 if not any(is_test(path, config.tests) for path in changed)
                 and not tested_before(root, tip, bug_id, config.tests)}
-    refusals += check_bug_lane(untested, config.tests)
+    hint = ""
+    if untested and work_root is None:  # ADR-0015: in a work repo, the test is in the code repo
+        code, hint = find_code_repo(root, os.environ)
+        untested = {bug_id: changed for bug_id, changed in untested.items()
+                    if not (code and tested_before(code.root, "HEAD", bug_id, code.tests))}
+    refusals += [f"{refusal} {hint}".rstrip() for refusal in check_bug_lane(untested, config.tests)]
     if work_root is None:
         adrs = adr_statuses_at(root, tip)
     else:  # ADR-0009: a split project keeps its ADRs in the work repo, at the newest state the range names
