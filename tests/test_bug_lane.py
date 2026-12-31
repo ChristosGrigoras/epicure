@@ -167,6 +167,17 @@ def test_a_merged_test_citing_another_item_does_not_count(repo, capsys):
     assert "B-0001 is in the bug lane" in check_close(repo, capsys)[1]
 
 
+@pytest.mark.xfail(strict=True, reason="B-0003 is open: only a bug that a commit cites is checked for a test")
+def test_a_close_citing_another_item_still_needs_a_test(repo, capsys):
+    epic = "---\nid: E-0001\ntype: epic\nstatus: open\ntitle: An epic\n---\n"
+    git(repo, "checkout", "-q", "main")
+    commit(repo, "E-0001: open the epic", {"work/E-0001-x.md": epic})
+    git(repo, "checkout", "-q", "-b", "close")
+    commit(repo, "E-0001: close B-0001", {"work/B-0001-crash.md": BUG.replace("status: open", "status: done")})
+    code, err = check_close(repo, capsys)
+    assert code == 1 and "B-0001 is in the bug lane" in err
+
+
 # --- ADR-0015: filing a bug or editing its report needs no test ---
 
 
