@@ -4,6 +4,8 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-31
+
 **Security fix for split projects.** Versions 0.4.0 to 0.7.0 are affected: someone who could push any branch to the work repo
 could make a plan or an ADR count as approved without an approver's signature. Upgrade the work repo, whose copy of epicure does
 the check, and protect its main branch (`docs/split-projects.md`). Unsplit projects are not affected in this way.
