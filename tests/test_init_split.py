@@ -117,6 +117,38 @@ def test_the_split_workflow_checks_out_the_work_repo_and_says_not_checked_for_fo
     assert "EPICURE_WORK: ${{ github.workspace }}/work-repo" in installed
 
 
+WORK_WORKFLOW = SPLIT_WORKFLOW.with_name("github-workflow-work.yml")
+
+
+def test_the_work_repos_workflow_checks_out_the_code_repo(repos):
+    """ADR-0015: a bug is closed in the work repo, and its test is in the code repo."""
+    epicure.init_split(repos["code"], repos["work"])
+    installed = (repos["work"] / ".github" / "workflows" / "epicure.yml").read_text(encoding="utf-8")
+    assert installed == WORK_WORKFLOW.read_text(encoding="utf-8")
+    assert "repository: ${{ vars.EPICURE_CODE_REPO }}" in installed
+    assert "ssh-key: ${{ secrets.EPICURE_CODE_DEPLOY_KEY }}" in installed
+    assert "EPICURE_CODE: ${{ github.workspace }}/code-repo" in installed and "path: code-repo" in installed
+    assert installed.count("fetch-depth: 0") == 2  # a shallow code repo is refused
+
+
+def test_the_work_workflow_is_valid_yaml():
+    yaml = pytest.importorskip("yaml")  # not a dependency; only used here when it happens to be installed
+    steps = yaml.safe_load(WORK_WORKFLOW.read_text(encoding="utf-8"))["jobs"]["check"]["steps"]
+    assert [step["with"].get("path") for step in steps if "checkout" in step.get("uses", "")] == [None, "code-repo"]
+
+
+def test_upgrade_compares_a_work_repos_workflow_with_the_one_for_work_repos(repos, tmp_path):
+    epicure.init_split(repos["code"], repos["work"])
+    run(repos["work"], "add", "-A")
+    run(repos["work"], "commit", "-q", "--no-verify", "-m", "setup")
+    installed = repos["work"] / ".github" / "workflows" / "epicure.yml"
+    done, problems = epicure.upgrade(repos["work"])
+    assert problems == [] and not any("epicure.yml" in line for line in done)
+    installed.write_text(installed.read_text(encoding="utf-8") + "# ours\n", encoding="utf-8")
+    done, _ = epicure.upgrade(repos["work"])
+    assert any("differs" in line and "github-workflow-work.yml" in line for line in done)
+
+
 def test_the_split_workflow_is_valid_yaml():
     yaml = pytest.importorskip("yaml")  # not a dependency; only used here when it happens to be installed
     workflow = yaml.safe_load(SPLIT_WORKFLOW.read_text(encoding="utf-8"))

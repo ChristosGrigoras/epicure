@@ -16,6 +16,8 @@ from .rules import ALWAYS_AT_ROOT
 AGENTS_START = "<!-- epicure:start"
 AGENTS_END = "<!-- epicure:end -->"
 HOOK_MARK = "# epicure commit-msg hook"
+WORKFLOW = "github-workflow.yml"  # the CI template of an unsplit project
+WORK_WORKFLOW = "github-workflow-work.yml"  # of a split project's work repo, whose check reads the code repo (ADR-0015)
 # Worktrees share one hooks folder, so a checkout without .epicure/ lets the commit through.
 HOOK = f"""#!/bin/sh
 {HOOK_MARK} (written by epicure init)
@@ -147,9 +149,9 @@ def start_counters(root: Path, remote: str, done: list[str], problems: list[str]
     done.append(f"created  {IDS_BRANCH} on {remote} ({', '.join(f'{p}-{n:04d}' for p, n in counters.items()) or 'empty'})")
 
 
-def init(root: Path, remote: str = "origin") -> tuple[list[str], list[str]]:
-    """Set epicure up in a repo. Creates what is missing and keeps what is there, so running it twice
-    changes nothing. Returns what was done and the problems that need a human."""
+def init(root: Path, remote: str = "origin", workflow: str = WORKFLOW) -> tuple[list[str], list[str]]:
+    """Set epicure up in a repo, with `workflow` as the template for its CI. Creates what is missing and keeps what is
+    there, so running it twice changes nothing. Returns what was done and the problems that need a human."""
     root = root.resolve()
     if not is_git_repo(root):
         return [], [f"{root} is not a git repository"]
@@ -173,7 +175,7 @@ def init(root: Path, remote: str = "origin") -> tuple[list[str], list[str]]:
             write_new(root / ".epicure" / "templates" / template.name, template.read_text(encoding="utf-8"),
                       done, root)
     write_new(root / ".github" / "workflows" / "epicure.yml",
-              (templates / "github-workflow.yml").read_text(encoding="utf-8"), done, root)
+              (templates / workflow).read_text(encoding="utf-8"), done, root)
     write_new(root / CONFIG_FILE, default_config(root), done, root)
     for folder in ("work", "docs/adr"):
         (root / folder).mkdir(parents=True, exist_ok=True)
@@ -207,7 +209,7 @@ def init_split(root: Path, work: Path, remote: str = "origin") -> tuple[list[str
         return [], [f"{root} is not a git repository"]
     if not is_git_repo(work):
         return [], [f"{work} is not a git repository; create it with git init, and give it a remote first"]
-    work_done, problems = init(work, remote)
+    work_done, problems = init(work, remote, WORK_WORKFLOW)
     done = [f"work repo: {line}" for line in work_done]
     try:
         url = git(work, "remote", "get-url", remote).strip()

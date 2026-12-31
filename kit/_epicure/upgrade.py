@@ -6,8 +6,9 @@ import re
 import shutil
 from pathlib import Path
 
+from .code_repo import CODE_ENV
 from .git import git, is_git_repo
-from .init import install_hook, warn_if_ignored, write_agents_section
+from .init import WORK_WORKFLOW, WORKFLOW, install_hook, warn_if_ignored, write_agents_section
 from .items import shipped_templates
 
 UNKNOWN = "unknown"
@@ -99,7 +100,9 @@ def upgrade(root: Path) -> tuple[list[str], list[str]]:
     for template in sorted([*templates.glob("*.md"), *templates.glob("*.yml")]):
         if template.name != "README.md":
             offer(target / "templates" / template.name, template, done, root)
-    offer(root / ".github" / "workflows" / "epicure.yml", templates / "github-workflow.yml", done, root)
+    installed = root / ".github" / "workflows" / "epicure.yml"
+    in_work_repo = installed.exists() and CODE_ENV in installed.read_text(encoding="utf-8")
+    offer(installed, templates / (WORK_WORKFLOW if in_work_repo else WORKFLOW), done, root)
     write_agents_section(root, (templates / "agents-section.md").read_text(encoding="utf-8"), done)
     install_hook(root, done)
     warn_if_ignored(root, done)
