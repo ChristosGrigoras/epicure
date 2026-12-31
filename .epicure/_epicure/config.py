@@ -16,9 +16,12 @@ DEFAULT_WATCH = ["pyproject.toml", "package.json", "Cargo.toml", "go.mod", "requ
                  "composer.json", "pom.xml", "build.gradle", "build.gradle.kts", "*.csproj"]
 # Test files, for the bug lane (GOV-004, ADR-0003). A pattern ending in '/' is a folder at any depth.
 DEFAULT_TESTS = ["tests/", "test/", "*_test.*", "test_*.*", "*.test.*"]
-CONFIG_KEYS = {"workspace": ("root", "tests"), "decisions": ("watch",), "work": ("remote",)}
+CONFIG_KEYS = {"workspace": ("root", "tests"), "decisions": ("watch",), "work": ("remote",),
+               "approvals": ("mode",)}
 # The [work] remote is a URL, not a list (ADR-0009): CI reads it from the committed file.
-STRING_KEYS = {("work", "remote")}
+STRING_KEYS = {("work", "remote"), ("approvals", "mode")}
+# Who may sign approvals, with the two philosophers' names for the same modes (ADR-0014).
+APPROVAL_MODES = {"personal": "personal", "delegated": "delegated", "epictetus": "personal", "epicurus": "delegated"}
 # The environment variable that overrides the local work-repo checkout for one machine (ADR-0009).
 WORK_ENV = "EPICURE_WORK"
 
@@ -33,6 +36,7 @@ class Config:
     watch: list[str] = field(default_factory=lambda: list(DEFAULT_WATCH))
     tests: list[str] = field(default_factory=lambda: list(DEFAULT_TESTS))
     remote: str | None = None  # [work] remote: the work repo's URL, for CI (ADR-0009)
+    mode: str | None = None  # [approvals] mode, as written; None when the project does not say (ADR-0014)
 
 
 def load_config(root: Path) -> Config:
@@ -71,6 +75,12 @@ def parse_config(text: str) -> Config:
             elif not isinstance(value, list) or not all(isinstance(v, str) for v in value):
                 raise ConfigError(f"{CONFIG_FILE}: [{section}] {key} must be a list of strings")
             setattr(config, key, value)
+    if "approvals" in data:
+        if config.mode not in APPROVAL_MODES:
+            raise ConfigError(f"{CONFIG_FILE}: [approvals] mode must be one of {', '.join(APPROVAL_MODES)} (ADR-0014)")
+        if config.remote is not None:
+            raise ConfigError(f"{CONFIG_FILE}: [approvals] belongs in the work repo's {CONFIG_FILE}, where the "
+                              "approvals are; it has no effect in this one (ADR-0014)")
     return config
 
 
