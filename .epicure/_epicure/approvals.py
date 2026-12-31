@@ -4,7 +4,7 @@ and, where the project says who may sign, against .epicure/people (ADR-0014)."""
 from __future__ import annotations
 
 import tempfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from itertools import combinations
 from pathlib import Path
 from typing import NamedTuple
@@ -160,28 +160,44 @@ def lists_refusal(root: Path, sha: str, view: State, changed: list[str]) -> str:
             f"{controlling}{also} as it was before the commit. Only {who} may change who may approve.")
 
 
-def check_approvals(root: Path, sha: str, parents: list[str], others: Iterable[str]) -> dict[str, str]:
-    """ADR-0006, ADR-0007 and ADR-0014 for one commit: what it approves or changes, an ID or "lists", and why that is
-    refused, or "" when a key that may do it signed it. A merge is compared with what its parents add up to. The lists
-    and the mode at `others` count too when they are on another line of history, so that a key removed there cannot
-    sign here. Signatures are not checked until the project has a list."""
-    def at(*revs: str) -> list[State]:
-        return [state_at(root, rev) for rev in revs]
+class Change(NamedTuple):
+    """What a commit does to what a signature protects. A merge is compared with what its parents add up to."""
+    before: State
+    after: State
+    needs: list[str]  # the items it approves or accepts
+    changed: list[str]  # the lists it changes, and the mode
+    broken: str  # why the lists and the mode do not go together after it, or ""
 
+
+def joined(root: Path, parents: list[str], at: Callable[[str], State]) -> State:
+    """What `parents` add up to, with the state of a commit read by `at`."""
     bases = {base for one, other in combinations(parents, 2) for base in merge_bases(root, one, other)}
-    before, after = combined(at(*parents), at(*bases)), state_at(root, sha)
+    return combined([at(parent) for parent in parents], [at(base) for base in bases])
+
+
+def change_at(root: Path, sha: str, parents: list[str]) -> Change:
+    before, after = joined(root, parents, lambda rev: state_at(root, rev)), state_at(root, sha)
     needs = sorted({grant[0] for grant in after.grants - before.grants})
     changed = [name for name, old, new in zip((*LISTS, MODE), before, after) if old != new]
     # A merge can join a mode and lists that do not go together, though neither side is wrong and nobody edited it.
-    broken = problem(after) if changed or not any(problem(parent) for parent in at(*parents)) else ""
-    if not needs and not changed and not broken:
+    broken = problem(after) if changed or not any(problem(state_at(root, parent)) for parent in parents) else ""
+    return Change(before, after, needs, changed, broken)
+
+
+def judge(root: Path, sha: str, change: Change, lists: State, others: Iterable[str]) -> dict[str, str]:
+    """What `change` approves or changes, an ID or "lists", and why that is refused, or "" when a key that may do it
+    under `lists` signed it. The lists and the mode at `others` count too when they are on another line of history, so
+    that a key removed there cannot sign here. Signatures are not checked until the project has a list."""
+    needs, changed = change.needs, change.changed
+    if not needs and not changed and not change.broken:
         return {}
-    views = [(before, "")]
+    views = [(lists, "")]
     for other in others:
         if not is_ancestor(root, other, sha) and not is_ancestor(root, sha, other):
-            views.append((combined([before, *at(other)], at(*merge_bases(root, sha, other))),
+            bases = [state_at(root, base) for base in merge_bases(root, sha, other)]
+            views.append((combined([lists, state_at(root, other)], bases),
                           " The lists changed since this branch began, and the lists now in force count too."))
-    found = dict.fromkeys([*needs, *(["lists"] if changed or broken else [])], "")
+    found = dict.fromkeys([*needs, *(["lists"] if changed or change.broken else [])], "")
     for view, since in views:
         if not view.approvers and not view.owners:
             continue  # no lists yet: the commit that creates them is reviewed in its pull request
@@ -192,6 +208,12 @@ def check_approvals(root: Path, sha: str, parents: list[str], others: Iterable[s
                     f"{rule}: this commit approves or accepts {item_id}, but it is {why}{since}"
         if changed and not found["lists"] and (why := lists_refusal(root, sha, view, changed)):
             found["lists"] = why + since
-    if broken and not found["lists"]:
-        found["lists"] = f"ADR-0014: after this commit, {broken}."
+    if change.broken and not found["lists"]:
+        found["lists"] = f"ADR-0014: after this commit, {change.broken}."
     return found
+
+
+def check_approvals(root: Path, sha: str, parents: list[str], others: Iterable[str]) -> dict[str, str]:
+    """ADR-0006, ADR-0007 and ADR-0014 for one commit, judged by the lists its parents have. See `judge`."""
+    change = change_at(root, sha, parents)
+    return judge(root, sha, change, change.before, others)
