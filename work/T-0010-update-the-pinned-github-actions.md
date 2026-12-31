@@ -1,7 +1,7 @@
 ---
 id: T-0010
 type: task
-status: open
+status: done
 title: "Update the pinned GitHub actions"
 parent: P-0006
 ---
@@ -16,6 +16,6 @@ and `setup-python` dropped `pip-install`, which these do not use.
 
 ## Done when
 
-- [ ] All five workflow files pin the new versions by commit.
-- [ ] This repository's CI passes with them, without the Node.js 20 warning.
-- [ ] The changelog says how a project updates its own workflow.
+- [x] All five workflow files pin the new versions by commit.
+- [x] This repository's CI passes with them, without the Node.js 20 warning.
+- [x] The changelog says how a project updates its own workflow.
