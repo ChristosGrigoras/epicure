@@ -103,7 +103,8 @@ def check_plan(item: WorkItem, work: Work, before: Work | None = None) -> list[s
 
 
 def check_bug_lane(changed_by_bug: dict[str, list[str]], tests: list[str]) -> list[str]:
-    """GOV-004 (ADR-0003, ADR-0010): commits citing a lane: bug item must change at least one test file."""
+    """GOV-004 (ADR-0003, ADR-0010, ADR-0015): commits citing a lane: bug item that is fixed or closed must change at
+    least one test file."""
     return [
         f"GOV-004: {bug_id} is in the bug lane, but no commit citing it changes a test (a file matching "
         "[workspace] tests), in this range or before it. Add the test that reproduces the bug, or give the bug "
@@ -111,6 +112,13 @@ def check_bug_lane(changed_by_bug: dict[str, list[str]], tests: list[str]) -> li
         for bug_id, changed in changed_by_bug.items()
         if not any(is_test(path, tests) for path in changed)
     ]
+
+
+def fixes_or_closes(bug: WorkItem, work: Work, changed: list[str]) -> bool:
+    """ADR-0015: whether a commit citing `bug` needs a test behind it: it changes a file outside work/, or leaves the bug
+    no longer open. Filing a bug or editing its report does neither. `work` is the state the commit leaves."""
+    after = work.items.get(bug.id)
+    return after is None or after.status != "open" or any(not path.startswith("work/") for path in changed)
 
 
 def check_quick_lane(item: WorkItem, changed: list[str]) -> list[str]:
