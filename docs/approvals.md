@@ -28,6 +28,8 @@ list it in `approvers`, never in `owners`. It signs with `approve <ID> --key <it
 the key's name from the list, so the history shows which approvals were delegated. Remove its line to end
 the delegation (ADR-0007). Say in your own part of `AGENTS.md` that the agent may approve, and what.
 
+**List two owner keys,** and keep one of them offline. If every owner key is lost, nobody can change the lists again, by design.
+
 ## Say who may approve: `personal` or `delegated`
 
 A listed key says who may approve, but not whether it belongs to a person or to an agent. A project can say that too

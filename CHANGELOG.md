@@ -4,6 +4,17 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+**Security fix for split projects.** Versions 0.4.0 to 0.7.0 are affected: someone who could push any branch to the work repo
+could make a plan or an ADR count as approved without an approver's signature. Upgrade the work repo, whose copy of epicure does
+the check, and protect its main branch (`docs/split-projects.md`). Unsplit projects are not affected in this way.
+
+- **Refuses more, in split projects:** a refused change of the approver lists or of `[approvals] mode` takes no effect. Only a key
+  that could change the lists before it can settle it, in a commit that changes the same lists (ADR-0016). Before, the key that the
+  refused change brought in could.
+- **Refuses less, in split projects:** an owner whose key a refused change took out can settle it.
+- If your work repo has settled a refused change with a key that the change brought in, the code repo's check refuses it after the
+  upgrade. "When a change of the approver lists was refused" in `docs/split-projects.md` says what to do.
+
 ## 0.7.0 - 2026-12-31
 
 - **Refuses more:** setting a `lane: bug` bug to `done` needs a commit citing the bug that changed a test, whichever item the
