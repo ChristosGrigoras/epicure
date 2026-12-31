@@ -4,6 +4,16 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+- **New setting:** `[approvals] mode` in `.epicure.toml` says who may sign approvals. With `personal`, only keys that are also
+  listed in the new `.epicure/people` may; with `delegated`, any listed approver may, an agent's key included. `epictetus` and
+  `epicurus` are other names for the two (ADR-0014, `docs/approvals.md`). Without the setting, any listed key may approve, as
+  before.
+- With a mode set, a change to it or to a list needs the key of a person who controls the lists, and lists that do not fit the
+  mode are refused. Adding or changing `.epicure/people` needs an owner's signature even without a mode.
+- `doctor` names the mode and the approvers that are not in `.epicure/people`, and `approve` stops before it makes an approval
+  that the mode would refuse.
+- Upgrade before setting a mode: an older epicure refuses the `[approvals]` section.
+
 ## 0.5.0 - 2026-12-27
 
 - **Refuses more:** a merge commit that changes something beyond joining its parents and resolving their conflicts is now

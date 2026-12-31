@@ -36,4 +36,5 @@ Each clone of the code repo sets `EPICURE_WORK` to its work-repo checkout if tha
 - A squash merge repeats each squashed commit's trailer. The last one is the state checked, and the
   earlier ones must be in order in the work repo's history.
 - Approvals are checked in a split project too. CI reads the approvals in the work repo's history up to
-  each commit's trailer (ADR-0006, ADR-0007).
+  each commit's trailer (ADR-0006, ADR-0007). The work repo's `.epicure.toml` sets `[approvals] mode`, and the code repo's may
+  not (ADR-0014).

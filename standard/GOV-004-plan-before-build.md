@@ -72,6 +72,13 @@ approval to an agent by listing the agent's own key in `approvers`, never in `ow
 its `AGENTS.md`. The signature, and `approved_by` written by `epicure approve`, then show the approval was
 the agent's.
 
+**People and agents** (ADR-0014). A project may set `[approvals] mode` in `.epicure.toml` and list people's keys in
+`.epicure/people`. With `personal`, CI accepts an approval only from a key that is in `people` as well as in `approvers` or
+`owners`. With `delegated`, a key in `approvers` or `owners` is enough, and an approver that is not in `people` counts as an
+agent. In both, every owner must be in `people`, and a change to the mode or to a list must be signed by a key that controls the
+lists and is in `people`. Without the setting, any listed key may approve; adding or changing the mode or `people` still needs
+the signature that a change to `approvers` needs.
+
 The signature proves that a listed key signed; it is as strong as that key's protection. A key loaded in
 an agent with no confirmation can be used by an agent working in the same shell. Use a hardware key that
 needs a touch, or load the key with `ssh-add -c` so each use asks you first. The hook cannot check
@@ -80,6 +87,7 @@ signatures (git signs after the hook runs); CI does.
 Not checked, and left to review:
 
 - **who** set `status: approved`, in a project without `.epicure/approvers`;
+- whether a key in `.epicure/people` really belongs to a person, and whether a person used it;
 - whether a `lane: quick` change has no behaviour change (CI checks that it is one file, not this);
 - whether a `lane: bug` fix is small, and whether its test really reproduces the bug;
 - whether the work stays inside the plan's scope.
@@ -89,6 +97,7 @@ Not checked, and left to review:
 - **Plan not approved:** ask the human to review and approve the plan; do not set the status yourself.
 - **Approval not signed:** the approver runs `epicure approve <ID>`, or signs the commit with
   `git commit -S`. An agent does not try to sign; it hands the approval back to the human.
+- **Signed by a key that is not in `.epicure/people`:** the project is `personal`, so a person approves it.
 - **No plan:** write one (`epicure new plan "<title>"`), or, if the change truly fits the quick lane, mark
   the task `lane: quick` with its one-line plan.
 - **Bug lane without a test:** add the test that reproduces the bug, failing before the fix and passing

@@ -10,7 +10,7 @@ All are run as `python3 .epicure/epicure.py <command>`.
 | `check --range BASE..TIP [--into-main]` | Checks every commit in a range (CI) |
 | `init` | Sets epicure up in a repo, or fills in what is missing |
 | `status [--all]` | Lists the unfinished work items by status, and flags statuses that look stale; changes nothing |
-| `doctor [--offline]` | Checks the setup of this checkout (hook, config, files CI needs, `epicure/ids`, approvers, version) and names the fix for each problem; changes nothing |
+| `doctor [--offline]` | Checks the setup of this checkout (hook, config, files CI needs, `epicure/ids`, approvers, approval mode, version) and names the fix for each problem; changes nothing |
 | `close <ID> [--dropped]` | Sets an item to `done` (or `dropped`), ticks its "Done when" boxes and prints the commit subject; refuses what the rules would refuse later |
 | `--version` | Prints the version of this copy of epicure |
 | `upgrade` | Replaces the repo's `.epicure/` with the epicure being run; run it from the newer epicure |

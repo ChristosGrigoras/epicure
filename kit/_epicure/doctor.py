@@ -8,11 +8,12 @@ import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
-from .approvals import APPROVERS
-from .config import CONFIG_FILE, WORK_ENV, ConfigError, load_config, local_work
+from .approvals import APPROVERS, OWNERS
+from .config import APPROVAL_MODES, CONFIG_FILE, WORK_ENV, ConfigError, load_config, local_work
 from .git import GitError, git, is_git_repo
 from .ids import IDS_BRANCH
 from .init import HOOK_MARK, ignored
+from .people import PEOPLE, of_people, unusable
 
 OK, WARN, MISSING, SKIPPED = "ok", "warn", "missing", "skipped"
 WORKFLOW = ".github/workflows/epicure.yml"
@@ -133,6 +134,37 @@ def check_approvers(root: Path) -> Check:
                  f"list approvers' SSH keys in {APPROVERS} (epicure's docs/approvals.md)")
 
 
+def check_mode(root: Path) -> list[Check]:
+    """ADR-0014: the approval mode, whether the lists fit it, and the approvers that are not people. Nothing for a
+    project that sets no mode, unless it lists people, which has no effect then."""
+    def lines(name: str) -> list[str]:  # "" tells an empty list from a missing one, as in approvals.State
+        path = root / name
+        return ["", *path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+    try:
+        written = load_config(root).mode
+    except ConfigError:
+        return []  # check_config reports it
+    if written is None:
+        return [Check(WARN, f"{PEOPLE} is there, but {CONFIG_FILE} sets no [approvals] mode, so it does not limit who "
+                      "approves", 'an owner sets [approvals] mode = "personal" or "delegated" (docs/approvals.md)')
+                ] if (root / PEOPLE).exists() else []
+    mode = APPROVAL_MODES[written]
+    label = f"the approval mode is {mode}" + (f" (written {written})" if written != mode else "")
+    approvers, owners, people = lines(APPROVERS), lines(OWNERS), lines(PEOPLE)
+    if why := unusable([written], owners, approvers, people):
+        return [Check(MISSING, f"{label}, but {why}", f"an owner corrects {PEOPLE} in a commit they sign")]
+    listed = [line for line in approvers if line.strip() and not line.lstrip().startswith("#")]
+    persons = of_people(listed, people)
+    others = ", ".join(sorted({line.split()[0] for line in listed if line not in persons}))
+    if not others:
+        return [Check(OK, f"{label}; every approver is in {PEOPLE}")]
+    if mode == "delegated":
+        return [Check(OK, f"{label}; approvers that are not in {PEOPLE} count as agents and may approve: {others}")]
+    return [Check(WARN, f"{label}; these approvers are not in {PEOPLE}, so they cannot approve: {others}",
+                  f"an owner takes them out of {APPROVERS}, or adds those that are people to {PEOPLE}")]
+
+
 def check_version(root: Path, running: str, where: str = "") -> Check:
     from .upgrade import UNKNOWN, read_version
 
@@ -191,7 +223,7 @@ def run_split(root: Path, running: str, offline: bool, url: str) -> list[Check]:
         init, git_cmd = f"python3 {work_copy(work)} --root {there} init", f"git -C {there}"
         checks += [*check_files(work, SPLIT_WORK_FILES, "work repo: ", init, git_cmd),
                    check_ids(work, offline, init=init, git_cmd=git_cmd),
-                   check_approvers(work), check_version(work, running, f"--root {there} ")]
+                   check_approvers(work), *check_mode(work), check_version(work, running, f"--root {there} ")]
     return checks
 
 
@@ -203,7 +235,7 @@ def run_checks(root: Path, running: str, offline: bool = False) -> list[Check]:
     if url is not None:
         return run_split(root, running, offline, url)
     return [check_hook(root), check_config(root), *check_files(root), check_ids(root, offline),
-            check_approvers(root), check_version(root, running)]
+            check_approvers(root), *check_mode(root), check_version(root, running)]
 
 
 def render(checks: list[Check]) -> list[str]:
