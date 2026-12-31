@@ -4,6 +4,8 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-31
+
 - **Refuses more:** setting a `lane: bug` bug to `done` needs a commit citing the bug that changed a test, whichever item the
   closing commit cites. Before, a commit citing another item, such as an epic, could close it with no test (B-0003). Bugs that
   are already closed are not affected.
