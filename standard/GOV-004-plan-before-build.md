@@ -50,7 +50,8 @@ it is paid. Requiring re-approval when the plan changes keeps that agreement tru
   `test_*.*` and `*.test.*`; a pattern ending in `/` is a folder at any depth). That commit may be in the
   range or already in the history the range builds on (ADR-0010), so a bug can be closed in a pull request
   of its own after its fix and test merged. Nothing is asked for while the commits citing the bug change only
-  files in `work/` and leave it `open`, as when it is filed or its report is edited (ADR-0015). In a split
+  files in `work/` and leave it `open`, as when it is filed or its report is edited (ADR-0015). Setting the bug to
+  `done` needs that test whichever item the commit cites. In a split
   project's code repo, every commit citing the bug counts. In its work repo, where the bug is closed, the test is
   also looked for in the code repo's history, from the checkout that `EPICURE_CODE` names. That checkout counts only
   if its committed `[work] remote` is the work repo's `origin`; without it, the close is refused.

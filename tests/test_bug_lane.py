@@ -167,15 +167,94 @@ def test_a_merged_test_citing_another_item_does_not_count(repo, capsys):
     assert "B-0001 is in the bug lane" in check_close(repo, capsys)[1]
 
 
-@pytest.mark.xfail(strict=True, reason="B-0003 is open: only a bug that a commit cites is checked for a test")
-def test_a_close_citing_another_item_still_needs_a_test(repo, capsys):
-    epic = "---\nid: E-0001\ntype: epic\nstatus: open\ntitle: An epic\n---\n"
+# --- B-0003: closing needs a test whichever item the commit cites ---
+
+EPIC = "---\nid: E-0001\ntype: epic\nstatus: open\ntitle: An epic\n---\n"
+DONE = BUG.replace("status: open", "status: done")
+CRASH = "work/B-0001-crash.md"
+
+
+@pytest.fixture
+def with_epic(repo):
+    """The repo with an open E-0001 on main, on a new branch `close`."""
     git(repo, "checkout", "-q", "main")
-    commit(repo, "E-0001: open the epic", {"work/E-0001-x.md": epic})
+    commit(repo, "E-0001: open the epic", {"work/E-0001-x.md": EPIC})
     git(repo, "checkout", "-q", "-b", "close")
-    commit(repo, "E-0001: close B-0001", {"work/B-0001-crash.md": BUG.replace("status: open", "status: done")})
-    code, err = check_close(repo, capsys)
+    return repo
+
+
+def test_a_close_citing_another_item_still_needs_a_test(with_epic, capsys):
+    commit(with_epic, "E-0001: close B-0001", {CRASH: DONE})
+    code, err = check_close(with_epic, capsys)
     assert code == 1 and "B-0001 is in the bug lane" in err
+
+
+def test_a_close_citing_another_item_passes_with_a_test_in_the_range(with_epic, capsys):
+    commit(with_epic, "B-0001: reproduce it", {"tests/test_app.py": "def test_crash(): ...\n"})
+    commit(with_epic, "E-0001: close B-0001", {CRASH: DONE})
+    assert check_close(with_epic, capsys) == (0, "")
+
+
+def test_a_close_citing_another_item_passes_with_a_test_before_the_range(with_epic, capsys):
+    git(with_epic, "checkout", "-q", "main")
+    commit(with_epic, "B-0001: reproduce it", {"tests/test_app.py": "def test_crash(): ...\n"})
+    git(with_epic, "checkout", "-q", "-B", "close")
+    commit(with_epic, "E-0001: close B-0001", {CRASH: DONE})
+    assert check_close(with_epic, capsys) == (0, "")
+
+
+def test_a_test_in_the_closing_commit_does_not_count_when_it_cites_another_item(with_epic, capsys):
+    commit(with_epic, "E-0001: close B-0001", {CRASH: DONE, "tests/test_other.py": "x\n"})
+    assert "B-0001 is in the bug lane" in check_close(with_epic, capsys)[1]
+
+
+@pytest.mark.parametrize("files", [
+    {CRASH: DONE.replace("lane: bug\n", "")},
+    {"work/B-0002-slow.md": DONE.replace("B-0001", "B-0002")},
+], ids=["taking the lane away at once", "filing it as done"])
+def test_other_ways_to_close_under_another_item_need_a_test(with_epic, capsys, files):
+    commit(with_epic, "E-0001: tidy up", files)
+    assert "is in the bug lane, but no commit citing it changes a test" in check_close(with_epic, capsys)[1]
+
+
+def test_dropping_under_another_item_needs_no_test(with_epic, capsys):
+    """A report made by mistake has no fix to test."""
+    commit(with_epic, "E-0001: drop B-0001", {CRASH: BUG.replace("status: open", "status: dropped")})
+    assert check_close(with_epic, capsys) == (0, "")
+
+
+def test_a_bug_that_was_already_done_may_be_edited(with_epic, capsys):
+    git(with_epic, "checkout", "-q", "main")
+    commit(with_epic, "E-0001: close B-0001 before this was checked", {CRASH: DONE})
+    git(with_epic, "checkout", "-q", "-B", "close")
+    commit(with_epic, "E-0001: tidy the wording", {CRASH: DONE + "\nClearer.\n"})
+    assert check_close(with_epic, capsys) == (0, "")
+
+
+def test_merging_main_does_not_close_the_bugs_that_main_closed(with_epic, capsys):
+    commit(with_epic, "E-0001: something else", {"src/other.py": "x\n"})
+    git(with_epic, "checkout", "-q", "main")
+    commit(with_epic, "E-0001: close B-0001 before this was checked", {CRASH: DONE})
+    git(with_epic, "checkout", "-q", "close")
+    git(with_epic, "merge", "-q", "--no-commit", "--no-ff", "main")
+    commit(with_epic, "E-0001: merge main, with a change of its own", {"src/extra.py": "x\n"})
+    assert check_close(with_epic, capsys) == (0, "")
+
+
+def test_a_merge_that_closes_a_bug_itself_needs_a_test(with_epic, capsys):
+    commit(with_epic, "E-0001: something else", {"src/other.py": "x\n"})
+    git(with_epic, "checkout", "-q", "main")
+    commit(with_epic, "E-0001: meanwhile", {"src/main.py": "x\n"})
+    git(with_epic, "checkout", "-q", "close")
+    git(with_epic, "merge", "-q", "--no-commit", "--no-ff", "main")
+    commit(with_epic, "E-0001: merge main", {CRASH: DONE})
+    assert "B-0001 is in the bug lane" in check_close(with_epic, capsys)[1]
+
+
+def test_a_bug_with_a_plan_closes_without_a_test(with_epic, capsys):
+    commit(with_epic, "E-0001: close B-0002", {
+        "work/B-0002-slow.md": DONE.replace("B-0001", "B-0002").replace("lane: bug", "parent: P-0001")})
+    assert check_close(with_epic, capsys) == (0, "")
 
 
 # --- ADR-0015: filing a bug or editing its report needs no test ---

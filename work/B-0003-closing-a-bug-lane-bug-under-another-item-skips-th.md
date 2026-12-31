@@ -1,7 +1,7 @@
 ---
 id: B-0003
 type: bug
-status: open
+status: done
 title: "Closing a bug-lane bug under another item skips the test check"
 lane: bug
 ---
@@ -36,6 +36,6 @@ has no fix to test.
 
 ## Done when
 
-- [ ] A test that reproduces the bug fails before the fix and passes after it.
-- [ ] A close citing another item passes when a commit citing the bug changed a test, in the range or before it.
-- [ ] GOV-004 and the changelog say so.
+- [x] A test that reproduces the bug fails before the fix and passes after it.
+- [x] A close citing another item passes when a commit citing the bug changed a test, in the range or before it.
+- [x] GOV-004 and the changelog say so.
