@@ -4,6 +4,8 @@ Projects pin a version of epicure; every change to a rule or check is listed her
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-31
+
 - **New setting:** `[approvals] mode` in `.epicure.toml` says who may sign approvals. With `personal`, only keys that are also
   listed in the new `.epicure/people` may; with `delegated`, any listed approver may, an agent's key included. `epictetus` and
   `epicurus` are other names for the two (ADR-0014, `docs/approvals.md`). Without the setting, any listed key may approve, as
