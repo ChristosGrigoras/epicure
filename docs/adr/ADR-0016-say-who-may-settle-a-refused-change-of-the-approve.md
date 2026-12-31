@@ -1,8 +1,10 @@
 ---
 id: ADR-0016
-status: proposed
+status: accepted
 title: "Say who may settle a refused change of the approver lists"
 date: 2026-12-31
+approved_by: christos-grigoras
+approved_on: 2026-12-31
 ---
 
 # ADR-0016 Say who may settle a refused change of the approver lists
