@@ -167,6 +167,47 @@ def test_a_merged_test_citing_another_item_does_not_count(repo, capsys):
     assert "B-0001 is in the bug lane" in check_close(repo, capsys)[1]
 
 
+# --- ADR-0015: filing a bug or editing its report needs no test ---
+
+
+def test_filing_a_bug_on_its_own_passes(repo, capsys):
+    other = BUG.replace("B-0001", "B-0002")
+    commit(repo, "B-0002: file it", {"work/B-0002-slow.md": other})
+    commit(repo, "B-0002: say how to reproduce it", {"work/B-0002-slow.md": other + "\nSteps.\n"})
+    assert check(repo, capsys) == (0, "")
+
+
+def test_filing_a_bug_together_with_a_fix_needs_a_test(repo, capsys):
+    commit(repo, "B-0002: file it and fix it", {"work/B-0002-slow.md": BUG.replace("B-0001", "B-0002"),
+                                                "src/app.py": "fixed\n"})
+    assert "B-0002 is in the bug lane" in check(repo, capsys)[1]
+
+
+def test_a_fix_after_a_report_edit_still_needs_a_test(repo, capsys):
+    commit(repo, "B-0001: edit the report", {"work/B-0001-crash.md": BUG + "\nMore.\n"})
+    commit(repo, "B-0001: fix it", {"src/app.py": "fixed\n"})
+    assert "B-0001 is in the bug lane" in check(repo, capsys)[1]
+
+
+@pytest.mark.parametrize("status", ["done", "dropped"])
+def test_closing_or_dropping_needs_a_test(repo, capsys, status):
+    commit(repo, "B-0001: close it", {"work/B-0001-crash.md": BUG.replace("status: open", f"status: {status}")})
+    code, err = check(repo, capsys)
+    assert code == 1 and "B-0001 is in the bug lane" in err
+
+
+def test_closing_and_leaving_the_lane_at_once_needs_a_test(repo, capsys):
+    text = BUG.replace("status: open", "status: done").replace("lane: bug\n", "")
+    commit(repo, "B-0001: close it", {"work/B-0001-crash.md": text})
+    assert "B-0001 is in the bug lane" in check(repo, capsys)[1]
+
+
+def test_deleting_the_bugs_file_needs_a_test(repo, capsys):
+    git(repo, "rm", "-q", "work/B-0001-crash.md")
+    git(repo, "commit", "-q", "-m", "B-0001: remove the report")
+    assert "B-0001 is in the bug lane" in check(repo, capsys)[1]
+
+
 # --- a --range with no `..` is refused, not a crash ---
 
 

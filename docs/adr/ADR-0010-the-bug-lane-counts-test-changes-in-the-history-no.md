@@ -51,4 +51,5 @@ wording, which never limited the rule to the range.
 - A bug can be closed in a pull request of its own after its fix and test merged.
 - `check --range` runs one `git log` per bug-lane item that has no test change in the range.
 - ADR-0003 still holds, except that the test-change rule looks at the tip's history, not only the range.
+- ADR-0015 amends this: a range that only files a bug or edits its report needs no test.
 - In a project that squash-merges with subjects that do not cite the bug, a later close still needs a test.

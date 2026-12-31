@@ -304,6 +304,18 @@ def test_a_later_bug_commit_counts_a_test_already_in_the_code_history(split, cap
     assert status == 0, capsys.readouterr().err
 
 
+def test_a_bug_commit_in_the_code_repo_needs_a_test_even_when_it_changes_only_a_work_folder(split, capsys):
+    """ADR-0015: a work/ folder in the code repo may hold code, so nothing there counts as filing."""
+    (split["work"] / "work" / "B-0001-bug.md").write_text(
+        "---\nid: B-0001\ntype: bug\nstatus: open\ntitle: A bug\nlane: bug\n---\n")
+    work_sha = commit_all(split["work"], "B-0001: report the bug")
+    (split["code"] / "work").mkdir()
+    (split["code"] / "work" / "job.py").write_text("print('fixed')\n")
+    commit_all(split["code"], f"B-0001: fix it\n\nEpicure-Work: {work_sha}")
+    assert epicure.main(["--root", str(split["code"]), "check", "--range", f"{split['base']}..HEAD"]) == 1
+    assert "B-0001 is in the bug lane" in capsys.readouterr().err
+
+
 # --- Whether a range is split is read from the config at its tip, whatever is checked out ---
 
 UNSPLIT = '[workspace]\nroot = ["app.py", ".epicure.toml"]\n'

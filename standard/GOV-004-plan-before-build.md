@@ -33,7 +33,7 @@ it is paid. Requiring re-approval when the plan changes keeps that agreement tru
   whether the one change is behaviour-free stays a review question.
 - **Bug lane** (ADR-0003). A bug fixed together with a test that reproduces it needs no plan document.
   The bug is marked `lane: bug` and its file says what happened, what was expected and how to reproduce
-  it. The commits citing it must change at least one test file. Dependencies (GOV-002) and the root
+  it. The commits citing it must change at least one test file by the time it is fixed or closed. Dependencies (GOV-002) and the root
   (GOV-003) are checked as usual; a fix that needs either, or new behaviour, still needs a plan.
 - **Spike.** A time-boxed exploration that answers a question a plan needs. A spike needs no plan; its
   output is a written answer in its own work item file. Its code is never merged to `main`.
@@ -49,7 +49,9 @@ it is paid. Requiring re-approval when the plan changes keeps that agreement tru
   file: one matching `[workspace] tests` in `.epicure.toml` (by default `tests/`, `test/`, `*_test.*`,
   `test_*.*` and `*.test.*`; a pattern ending in `/` is a folder at any depth). That commit may be in the
   range or already in the history the range builds on (ADR-0010), so a bug can be closed in a pull request
-  of its own after its fix and test merged.
+  of its own after its fix and test merged. Nothing is asked for while the commits citing the bug change only
+  files in `work/` and leave it `open`, as when it is filed or its report is edited (ADR-0015). In a split
+  project's code repo, every commit citing the bug counts.
 - A commit citing a **spike** is refused on its way to `main` unless it changes only that spike's own
   work item file. On other branches, spike commits are allowed.
 
